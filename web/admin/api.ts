@@ -61,7 +61,7 @@ export function useLoad<T>(load: () => Promise<T>, deps: unknown[] = []) {
 
 /** Sends one part. fetch cannot tell how far an upload is */
 const send = (form: FormData, onProgress: (bytes: number) => void) =>
-  new Promise<{ url?: string; copied?: boolean | null }>((done, fail) => {
+  new Promise<{ url?: string; copy?: 'later' | 'first' | null }>((done, fail) => {
     const request = new XMLHttpRequest()
     request.open('POST', asset('api/upload.php'))
     request.upload.onprogress = (e) => onProgress(e.loaded)
@@ -73,6 +73,8 @@ const send = (form: FormData, onProgress: (bytes: number) => void) =>
       if (request.status === 200 && answer) done(answer)
       else fail(new Error(answer?.error ?? 'The hosting did not take the file. Please try again.'))
     }
+    request.timeout = 300000 // a part is 1.5 MB. A frozen connection would wait for ever
+    request.ontimeout = () => fail(new Error('Your internet is too slow for this file right now. Please try again.'))
     request.onerror = () => fail(new Error('The upload stopped. Check your internet and try again.'))
     request.send(form)
   })
@@ -87,17 +89,24 @@ export async function upload(file: Blob, name: string, onProgress: (part: number
       const form = new FormData()
       for (const [field, value] of Object.entries({ key, size: String(file.size), from: String(from) })) form.append(field, value)
       form.append('part', file.slice(from, from + part), 'part')
+      let last: Awaited<ReturnType<typeof send>> = {}
       for (let tries = 1; ; tries++) {
         try {
-          const { url, copied } = await send(form, (bytes) => onProgress(Math.min(1, (from + bytes) / file.size)))
-          if (copied === false) say('Uploaded, but the extra copy in your storage did not work')
-          if (url) return url
+          const { url, copy } = await send(form, (bytes) => onProgress(Math.min(1, (from + bytes) / file.size)))
+          last = { url, copy }
           break
         } catch (problem) {
           if (tries === 4) throw problem
           await new Promise((go) => setTimeout(go, tries * 2000)) // a short gap in the connection
         }
       }
+      if (!last.url) continue
+      if (!last.copy) return last.url
+      const copying = call<{ url: string; copied: boolean }>('upload.php', { copy: key }).catch(() => ({ url: last.url!, copied: false })).then((copy) => {
+        if (!copy.copied) say('Uploaded, but the extra copy in your storage did not work')
+        return copy.url
+      })
+      return last.copy === 'first' ? await copying : last.url
     }
   } finally {
     awake?.release()

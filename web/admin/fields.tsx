@@ -96,7 +96,7 @@ function FileBox({ accept, icon, text, send, setBusy, describedBy }: { accept: s
         className={`relative flex min-h-24 cursor-pointer items-center justify-center gap-3 overflow-hidden rounded-2xl border-2 border-dashed p-4 text-center text-lg font-semibold transition-colors has-focus-visible:outline-3 has-focus-visible:outline-(--focus) ${over ? 'border-fg bg-amber text-ink' : 'border-slate bg-tint hover:bg-line/50'}`}
       >
         {part !== undefined && <span aria-hidden className="absolute inset-y-0 left-0 w-full origin-left bg-amber/60 transition-transform" style={{ transform: `scaleX(${part})` }} />}
-        <span className="relative flex items-center gap-3">{icon} <span role={part === undefined ? undefined : 'status'}>{part === undefined ? text : `Working… ${Math.round(part * 100)}%`}</span></span>
+        <span className="relative flex items-center gap-3">{icon} <span role={part === undefined ? undefined : 'status'}>{part === undefined ? text : part < 1 ? `Working… ${Math.floor(part * 100)}%` : 'Nearly there…'}</span></span>
         <input
           type="file"
           accept={accept}

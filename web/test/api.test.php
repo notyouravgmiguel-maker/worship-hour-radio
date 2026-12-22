@@ -555,7 +555,7 @@ try {
     same([401, 400, 400, 400, 409], [$part('abc', 0, [], ''), $part('abc', 0, ['key' => '../api/x.php']), $part('abc', 0, ['key' => str_replace('.mp3', '.php', $links['key'])]), $part('abcdefg', 0), $part('def', 3)], 'parts that are not right');
     same([200, 200, false], [$part('abc', 0), $part('abc', 0), is_file($kept)], 'the first part, twice, is not on the web yet');
     same([409, 200, 200], [$part('def', 2), $part('def', 3), $part('def', 3)], 'the last one');
-    same([['have' => 6, 'url' => "media/{$links['key']}", 'copied' => null], 'abcdef'], [$told, call("media/{$links['key']}")[1]], 'and there it is');
+    same([['have' => 6, 'url' => "media/{$links['key']}", 'copy' => null], 'abcdef'], [$told, call("media/{$links['key']}")[1]], 'and there it is');
     unlink($kept);
 
     // With a private bucket: it stays here, and a copy goes to Backblaze
@@ -564,14 +564,17 @@ try {
     $stored = fn() => json_decode((string) @file_get_contents("$folder/stored.json"), true);
     $links = $upload(['size' => 6] + $file)[1];
     $kept = "$dist/media/{$links['key']}";
-    same([200, 200, true, true], [$part('abc', 0), $part('def', 3), $told['copied'], is_file($kept)], 'copied, and still here');
+    $copy = fn($key) => call('api/upload.php', ['copy' => $key], $second);
+    same([404, 400], [$copy($links['key'])[0], $copy('../api/x.php')[0]], 'nothing to copy yet');
+    same([200, 200, 'later', null], [$part('abc', 0), $part('def', 3), $told['copy'], $stored()], 'done before the copy starts');
+    same([[200, ['url' => "media/{$links['key']}", 'copied' => true]], true], [array_slice($copy($links['key']), 0, 2), is_file($kept)], 'copied, and still here');
     same(['PUT', 'audio/mpeg', 'abcdef', 1], [$stored()[0], $stored()[2], base64_decode($stored()[3]), preg_match("~^/station/media/{$links['key']}\?.*Credential=k%2F\d{8}%2Feu-central-003%2Fs3.*SignedHeaders=content-type%3Bhost~", $stored()[1])], 'whole, signed for its region');
     same(false, strpos($stored()[1] . json_encode([$links, $told]), 'very-secret'), 'the secret stays here');
     file_put_contents("$folder/refuse-storage.txt", '');
-    same([200, false, true], [$part('def', 3), $told['copied'], is_file($kept)], 'when the storage refuses, nothing is lost');
+    same([200, false, true], [$copy($links['key'])[0], $copy($links['key'])[1]['copied'], is_file($kept)], 'when the storage refuses, nothing is lost');
     unlink("$folder/refuse-storage.txt");
     file_put_contents($config, $bucket . "r2_public = \"https://media.example.com/\"\n");
-    same([200, "https://media.example.com/media/{$links['key']}", false], [$part('def', 3), $told['url'], is_file($kept)], 'with a public bucket it plays from there');
+    same(['first', "https://media.example.com/media/{$links['key']}", false], [$part('def', 3) === 200 ? $told['copy'] : '', $copy($links['key'])[1]['url'], is_file($kept)], 'with a public bucket it plays from there');
     for ($empty = dirname($kept); $empty !== $dist && @rmdir($empty);) {
         $empty = dirname($empty);
     }
