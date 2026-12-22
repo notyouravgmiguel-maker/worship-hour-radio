@@ -16,7 +16,7 @@ export function OutlineFooter({ columns }: Props) {
         className="wrap flex flex-col justify-between gap-12 md:flex-row"
       >
         <motion.div variants={item}>
-          <img src="/logo-full.svg" alt="Worship Hour Radio, radio to speak life to the world" width={1008} height={363} loading="lazy" className="h-24 w-auto" />
+          <img src="./logo-full.svg" alt="Worship Hour Radio, radio to speak life to the world" width={1008} height={363} loading="lazy" className="h-24 w-auto" />
           <p className="mt-6 text-white/70">© {new Date().getFullYear()} Worship Hour Radio</p>
           <p className="mt-1 text-white/70">Ondo State, Nigeria</p>
         </motion.div>
@@ -36,7 +36,7 @@ export function OutlineFooter({ columns }: Props) {
         </nav>
       </motion.div>
       <motion.img
-        src="/logo-outline.svg"
+        src="./logo-outline.svg"
         alt=""
         width={1008}
         height={298}

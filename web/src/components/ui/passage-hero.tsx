@@ -32,16 +32,16 @@ const SCENE = {
   // Depth is grayscale, same framing as the photo: white is near, black far.
   ...(window.matchMedia("(max-aspect-ratio: 1/1)").matches
     ? {
-        src: "/idanre-tall.avif",
-        depth: "/idanre-tall-depth.webp",
+        src: "./idanre-tall.avif",
+        depth: "./idanre-tall-depth.webp",
         ratio: 1613 / 2560,
         fx: [0.92, 0.75, 0.5, 0.3, 0.13, 0.13],
         // The hilltop in photo coordinates; the landing zooms here.
         summit: { u: 0.31, v: 0.2 },
       }
     : {
-        src: "/idanre-wide.avif",
-        depth: "/idanre-wide-depth.webp",
+        src: "./idanre-wide.avif",
+        depth: "./idanre-wide-depth.webp",
         ratio: 3 / 2,
         fx: [0.6, 0.5, 0.4, 0.25, 0.1, 0.1],
         summit: { u: 0.33, v: 0.2 },

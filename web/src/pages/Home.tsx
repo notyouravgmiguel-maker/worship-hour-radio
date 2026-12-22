@@ -33,14 +33,14 @@ function Header({ solid }: { solid: boolean }) {
     <header className={`fixed inset-x-0 top-0 z-20 transition-colors duration-150 ${solid ? 'bg-ink' : ''}`}>
       <div className="flex h-18 items-center justify-between gap-4 pr-2 pl-5 sm:px-5 sm:pl-12">
         <a href="#top" className="min-w-0">
-          <img src="/logo.svg" alt="Worship Hour Radio, home" width={1008} height={298} className="h-auto w-37 sm:w-40" />
+          <img src="./logo.svg" alt="Worship Hour Radio, home" width={1008} height={298} className="h-auto w-37 sm:w-40" />
         </a>
         <div className="flex shrink-0 items-center sm:gap-2">
           <a href="#episodes" className="pill hidden bg-white text-ink hover:bg-amber sm:inline-flex">Listen now</a>
           <ThemeToggle />
           <KineticMenu
             items={nav}
-            footer={<img src="/logo-full.svg" alt="Worship Hour Radio, radio to speak life to the world" width={1008} height={363} className="h-20 w-auto" />}
+            footer={<img src="./logo-full.svg" alt="Worship Hour Radio, radio to speak life to the world" width={1008} height={363} className="h-20 w-auto" />}
           />
         </div>
       </div>
@@ -131,7 +131,7 @@ export function Home({ playingSlug, onToggle }: Props) {
               <a href="#programmes" className="pill mt-7 bg-fg text-page hover:bg-fg/85">See the programmes</a>
             </div>
             <div className="grid aspect-[5/6] w-full place-items-center rounded-3xl bg-ink p-8 md:row-span-2 lg:row-span-1">
-              <img src="/megaphone.webp" alt="" width={546} height={642} loading="lazy" className="h-auto w-full max-w-sm" />
+              <img src="./megaphone.webp" alt="" width={546} height={642} loading="lazy" className="h-auto w-full max-w-sm" />
             </div>
             <div>
               <PlayButton episode={latest} playing={latestPlaying} onToggle={onToggle} label="Play the latest episode" className="pill bg-amber text-ink hover:bg-white" />
@@ -159,7 +159,7 @@ export function Home({ playingSlug, onToggle }: Props) {
 
         <section className="px-3 sm:px-5">
           <div className="relative isolate mx-auto max-w-[90rem] overflow-hidden rounded-3xl bg-ink text-white">
-            <img src="/photos/mic-mono.webp" alt="" loading="lazy" className="absolute inset-y-0 right-0 -z-10 h-full w-full object-cover sm:w-3/5" />
+            <img src="./photos/mic-mono.webp" alt="" loading="lazy" className="absolute inset-y-0 right-0 -z-10 h-full w-full object-cover sm:w-3/5" />
             <div className="absolute inset-0 -z-10 bg-ink/80 sm:bg-transparent sm:bg-linear-to-r sm:from-ink sm:from-40% sm:to-ink/20" />
             <div className="wrap py-16 sm:py-24">
               <h2 className="max-w-lg text-4xl leading-[1.05] sm:text-5xl">Has God done something for you? Tell us.</h2>
