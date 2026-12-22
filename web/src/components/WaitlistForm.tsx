@@ -14,8 +14,8 @@ export async function waitlist(body: { email: string; leave_empty: string } | { 
   if (answer.ok !== true) throw new Error(answer.error)
 }
 
-/** On amber, on the home page and on the waitlist page */
-export function WaitlistForm() {
+/** On amber, on the home page and on the waitlist page. onTune hears how far along the email is, from 0 to 1. */
+export function WaitlistForm({ onTune }: { onTune?: (part: number) => void }) {
   const [state, setState] = useState<'open' | 'sending' | 'sent'>('open')
   const [error, setError] = useState('')
   const thanks = useRef<HTMLParagraphElement>(null)
@@ -56,6 +56,7 @@ export function WaitlistForm() {
           required
           maxLength={190}
           autoComplete="email"
+          onChange={(e) => onTune?.(e.target.value && e.target.validity.valid ? 1 : Math.min(0.85, e.target.value.length / 25))}
           aria-describedby="waitlist-error"
           className="min-h-12 w-full min-w-0 rounded-full border border-ink bg-white px-5 text-base text-ink"
         />

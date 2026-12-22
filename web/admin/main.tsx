@@ -1,0 +1,72 @@
+import '@fontsource-variable/bricolage-grotesque'
+import '@fontsource-variable/figtree'
+import { StrictMode, useEffect, useState } from 'react'
+import { createRoot } from 'react-dom/client'
+import { createHashRouter, Navigate } from 'react-router'
+import { RouterProvider } from 'react-router/dom'
+import '../src/index.css'
+import { save } from '../src/lib'
+import { call } from './api'
+import { Asking } from './ask'
+import { Edit } from './Edit'
+import { Email } from './Email'
+import { Guests } from './Guests'
+import { List } from './List'
+import { Login } from './Login'
+import { Messages } from './Messages'
+import { section, sections } from './sections'
+import { Shell } from './Shell'
+import { Today } from './Today'
+import { Switches, Words, WordsOf } from './Words'
+
+// The page is in the part of the address after #, so the host needs no rules to open any of them
+const router = createHashRouter([
+  {
+    element: <Shell />,
+    children: [
+      { path: '/', element: <Today /> },
+      { path: '/messages', element: <Messages /> },
+      { path: '/email', element: <Email /> },
+      { path: '/events/:id/guests', element: <Guests /> },
+      { path: '/words', element: <Words /> },
+      { path: '/words/:page', element: <WordsOf /> },
+      { path: '/switches', element: <Switches /> },
+      { path: '/station', element: <Edit key="station" of={section('station')} only={1} /> },
+      { path: '/podcast', element: <Edit key="podcast" of={section('podcast')} only={1} /> },
+      ...sections.filter((s) => s.list && s.list !== 'site').flatMap((s) => [
+        { path: `/${s.path}`, element: <List key={s.path} of={s} /> },
+        ...(s.fields ? [{ path: `/${s.path}/:id`, element: <Edit key={s.path} of={s} /> }] : []),
+      ]),
+      { path: '*', element: <Navigate to="/" replace /> },
+    ],
+  },
+])
+
+function Admin() {
+  const [state, setState] = useState<'asking' | 'in' | 'out'>('asking')
+  const [opened, setOpened] = useState(false)
+  useEffect(() => {
+    call('session.php').then(() => enter(), () => setState('out'))
+    const out = () => setState('out')
+    addEventListener('signed-out', out)
+    return () => removeEventListener('signed-out', out)
+  }, [])
+  function enter() {
+    save('preview', true) // see App.tsx: the team can look around before the website opens
+    setOpened(true)
+    setState('in')
+  }
+  return (
+    <>
+      {/* Stays under the sign-in when a sign-in runs out, with everything that was typed */}
+      {opened && <div inert={state === 'out'}><RouterProvider router={router} /><Asking /></div>}
+      {state === 'out' && <Login onDone={enter} />}
+    </>
+  )
+}
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <Admin />
+  </StrictMode>,
+)

@@ -72,6 +72,7 @@ export function More() {
         <Row to="/about/" icon={<Info size={24} />} label="About us" />
         {contact.whatsapp && <Row to={`https://wa.me/${contact.whatsapp}`} icon={<BrandLogo brand="whatsapp" className="size-7" />} label="Chat on WhatsApp" />}
         {contact.whatsappChannel && <Row to={contact.whatsappChannel} icon={<BrandLogo brand="whatsapp" className="size-7" />} label="Follow us on WhatsApp" />}
+        {(['instagram', 'facebook', 'tiktok'] as const).map((brand) => contact[brand] && <Row key={brand} to={contact[brand]} icon={<BrandLogo brand={brand} className="size-7" />} label={brandName(brand)} />)}
         {contact.email && <Row to={`mailto:${contact.email}`} icon={<Mail size={24} />} label={contact.email} />}
         <li>
           <button type="button" role="switch" aria-checked={theme === 'dark'} onClick={change} className={row}>

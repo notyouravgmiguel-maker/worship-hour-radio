@@ -23,7 +23,7 @@ flowchart LR
 | 2. API & sign-in | Done |
 | 3. Uploads & podcast feed | Code done; needs the Cloudflare account and a real upload |
 | 4. Public site | Done, except a download link and volume in the player |
-| 5. Admin pages | Not started; their API is ready |
+| 5. Admin pages | Built (`web/admin/`); needs a real upload from the tablet |
 | 6. Sharing & safeguards | Mostly done; permission form template and cron job left |
 | 7. Launch & podcast directories | Not started; only the preview is online |
 
@@ -88,7 +88,7 @@ c:\wamp\www\worshiphr\
   - `GET /api/events` — upcoming/current international event calendar items
   - `GET /api/bible-plan` — reading plan entries (optionally filtered by month/day)
 - [x] **Protected admin endpoints:** Full `POST`/`PUT`/`DELETE` for programs, episodes, artist releases, and international events. *(`api/admin.php`)*
-- [x] **Done when:** Every public and protected route is tested (e.g., via PowerShell `Invoke-RestMethod` or curl) and unauthorized writes return `401`. *(`web/test/api.test.php`, 153 checks)*
+- [x] **Done when:** Every public and protected route is tested (e.g., via PowerShell `Invoke-RestMethod` or curl) and unauthorized writes return `401`. *(`web/test/api.test.php`, 247 checks)*
 
 ---
 
@@ -134,18 +134,20 @@ c:\wamp\www\worshiphr\
 ## Phase 5 — Admin Dashboard (`/admin`)
 **Goal:** One person can manage shows, upload episodes, and log artist releases in minutes from the browser.
 
-- [ ] **Protected Route & Login (`/admin/login`):** Clean login form storing Bearer token securely and auto-redirecting on `401`.
-- [ ] **Dashboard Overview (`/admin`):** Quick counts (published episodes, drafts, active programs, total storage) and recent uploads list.
-- [ ] **Episode Manager (`/admin/episodes`):**
+*(One page at `/admin/` with addresses such as `/admin/#/episodes`, so the host needs no rules. It signs in with a secure cookie, takes MP3 and M4A but not video, and also controls the words, pictures, switches, messages, testimonies, Bible plan, waitlist, event sign-ups and email settings.)*
+
+- [x] **Protected Route & Login (`/admin/login`):** Clean login form storing Bearer token securely and auto-redirecting on `401`.
+- [x] **Dashboard Overview (`/admin`):** Quick counts (published episodes, drafts, active programs, total storage) and recent uploads list.
+- [x] **Episode Manager (`/admin/episodes`):**
   - Table with status filter (`draft` / `published`), program filter, edit, publish/unpublish toggle, delete.
-- [ ] **Episode Uploader (`/admin/episodes/new` & edit):**
+- [x] **Episode Uploader (`/admin/episodes/new` & edit):**
   - Drag-and-drop **Audio (MP3)** or **Video (MP4)** upload directly to R2 with real-time progress bar (XHR `upload.onprogress`).
   - **Browser-side metadata extraction:** automatically reads exact `file.size` (bytes) and `<audio>`/`<video>` duration (seconds) before saving to PHP.
   - **Cover art uploader:** validates square aspect ratio and warns if smaller than `1400×1400` px.
   - Auto-generates SEO slug from title, lets admin save as Draft or Publish immediately.
-- [ ] **Program Manager (`/admin/programs`):** Toggle programs active/hidden (roll out 3–4 first, turn on the rest later), edit descriptions/colors/sort order.
-- [ ] **Artist Releases (`/admin/releases`):** Track signed permission forms for *The Journey* and music segments (minister name, song title, worldwide/sync clearance checkbox, linked episode).
-- [ ] **Events Manager (`/admin/events`):** Add/edit international calendar dates.
+- [x] **Program Manager (`/admin/programs`):** Toggle programs active/hidden (roll out 3–4 first, turn on the rest later), edit descriptions/colors/sort order.
+- [x] **Artist Releases (`/admin/releases`):** Track signed permission forms for *The Journey* and music segments (minister name, song title, worldwide/sync clearance checkbox, linked episode).
+- [x] **Events Manager (`/admin/events`):** Add/edit international calendar dates.
 - [ ] **Done when:** You can log in, upload a real MP3 + square cover art directly to R2, publish it, hear it immediately on the Home page, and see it inside `/api/rss.xml`.
 
 ---
@@ -156,7 +158,7 @@ c:\wamp\www\worshiphr\
 - [x] **Dynamic Open Graph Tags (`api/public/og.php` + root `.htaccess`):** On cPanel Apache, add a `RewriteCond %{HTTP_USER_AGENT}` rule in `public_html/.htaccess` so link crawlers (WhatsApp, Facebook, X, Telegram, LinkedIn) requesting `/episode/{slug}` are routed to `api/public/og.php?slug={slug}` to receive full `og:title`, `og:description`, `og:image`, and `twitter:card` tags, while normal browsers load the React `index.html`. *(`episodes/page.php`; not yet tried in a real WhatsApp chat)*
 - [ ] **Artist Release Form Template (`docs/artist-release-form.md`):** Printable/PDF-ready form covering worldwide digital distribution, sync rights, YouTube/Spotify/podcast hosting, and non-exclusive usage.
 - [ ] **Weekly MySQL Backup Cron (`api/cron/backup.php`):** Runs on cPanel cron, dumps MySQL, compresses to `.sql.gz`, and uploads to the private `worshiphr-backups` R2 bucket (or emails you). **Left: the script `api/backup.php` works; add the cron job on cPanel.**
-- [ ] **Security & Quality Check:** **Left: repeat it once the admin pages exist. The API part is done.**
+- [ ] **Security & Quality Check:** **Left: repeat it on the real site. The admin pages show nothing without a sign-in, because the API refuses.**
   - Verify upload MIME/size limits, prepared PDO statements everywhere, admin-only guards, and clean 404/error states.
 - [ ] **Done when:** Sharing an episode URL on WhatsApp displays the episode title, description, and cover image.
 

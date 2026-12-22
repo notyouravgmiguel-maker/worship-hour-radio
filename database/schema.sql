@@ -40,7 +40,26 @@ CREATE TABLE events (
   verse VARCHAR(100) NOT NULL DEFAULT '',
   place VARCHAR(200) NOT NULL DEFAULT '',
   link  VARCHAR(500) NOT NULL DEFAULT '',
+  signup    TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'People can say on the site that they come',
+  announced TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'The waitlist got its email. Only events with signup send one',
   KEY soonest (date)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Who comes to an event, and who cannot. Private: only the admin may read it.
+CREATE TABLE guests (
+  id         INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  event_id   INT UNSIGNED NOT NULL,
+  name       VARCHAR(100) NOT NULL,
+  email      VARCHAR(190) NOT NULL,
+  phone      VARCHAR(40)  NOT NULL DEFAULT '',
+  people     TINYINT UNSIGNED NOT NULL DEFAULT 1 COMMENT 'How many come, with the one who signed up',
+  coming     TINYINT(1)   NOT NULL,
+  token      CHAR(32)     CHARACTER SET ascii NOT NULL UNIQUE COMMENT 'In the link to change the answer',
+  signed_at  DATETIME     NOT NULL,
+  emailed_at DATETIME     NOT NULL,
+  told       TINYINT(1)   NOT NULL DEFAULT 0 COMMENT 'The team got an email about it',
+  UNIQUE KEY once (event_id, email),
+  CONSTRAINT guest_event FOREIGN KEY (event_id) REFERENCES events (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE bible_plan (
@@ -61,17 +80,20 @@ CREATE TABLE messages (
   song        VARCHAR(800) NOT NULL DEFAULT '',
   link        VARCHAR(800) NOT NULL DEFAULT '',
   on_air      VARCHAR(800) NOT NULL DEFAULT '' COMMENT 'May we share it on air?',
+  on_site     VARCHAR(800) NOT NULL DEFAULT '' COMMENT 'May we put it on the website?',
   message     TEXT         NOT NULL,
   handled     TINYINT(1)   NOT NULL DEFAULT 0,
   told        TINYINT(1)   NOT NULL DEFAULT 0 COMMENT 'The team got an email about it',
   KEY inbox (handled, received_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Real people only
 CREATE TABLE testimonies (
   id         INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   name       VARCHAR(100) NOT NULL,
-  source     VARCHAR(100) NOT NULL DEFAULT '' COMMENT 'A town, or where it is in the Bible',
+  source     VARCHAR(100) NOT NULL DEFAULT '' COMMENT 'Their town',
   text       VARCHAR(600) NOT NULL,
+  agreed     TINYINT(1)   NOT NULL DEFAULT 0 COMMENT 'They said yes to this on the website. Hidden without it',
   sort_order INT          NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -89,6 +111,16 @@ CREATE TABLE releases (
   CONSTRAINT release_episode FOREIGN KEY (episode_id) REFERENCES episodes (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Music to play in the breaks of an episode. Only what we may use.
+CREATE TABLE tracks (
+  id      INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  name    VARCHAR(150) NOT NULL,
+  audio   VARCHAR(500) NOT NULL,
+  bytes   BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  seconds INT UNSIGNED NOT NULL,
+  licence VARCHAR(500) NOT NULL COMMENT 'Where it is from and why we may use it'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- One row: links and words that belong to the whole site. Whatever is empty stays hidden.
 CREATE TABLE site (
   id               TINYINT UNSIGNED NOT NULL PRIMARY KEY,
@@ -98,10 +130,16 @@ CREATE TABLE site (
   youtube          VARCHAR(500) NOT NULL DEFAULT '',
   whatsapp         VARCHAR(20)  NOT NULL DEFAULT '' COMMENT 'Digits only, with the country code',
   whatsapp_channel VARCHAR(500) NOT NULL DEFAULT '',
+  instagram        VARCHAR(500) NOT NULL DEFAULT '',
+  facebook         VARCHAR(500) NOT NULL DEFAULT '',
+  tiktok           VARCHAR(500) NOT NULL DEFAULT '',
   email            VARCHAR(254) NOT NULL DEFAULT '' COMMENT 'Public. The podcast directories write to it too',
   podcast_cover    VARCHAR(500) NOT NULL DEFAULT '' COMMENT 'Square JPG or PNG, 1400 to 3000 pixels wide',
+  podcast_name     VARCHAR(100) NOT NULL DEFAULT '' COMMENT 'Empty: Worship Hour Radio',
+  podcast_about    TEXT         NULL COMMENT 'What the podcast apps say about the show. Empty: our own sentence',
   story            TEXT         NULL COMMENT 'How it started. A blank line starts a new paragraph',
-  people           JSON         NULL COMMENT '[{"name": "", "role": "", "photo": ""}]'
+  people           JSON         NULL COMMENT '[{"name": "", "role": "", "photo": ""}]',
+  launched         TINYINT(1)   NOT NULL DEFAULT 0 COMMENT 'The waitlist got the email that the site is open'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Headings, texts, photos and on/off switches. The starting values are the same as in web/src/words.json.
@@ -132,6 +170,7 @@ CREATE TABLE emails (
   body       TEXT         NOT NULL,
   link       VARCHAR(500) NOT NULL DEFAULT '',
   button     VARCHAR(50)  NOT NULL DEFAULT '',
+  picture    VARCHAR(500) NOT NULL DEFAULT '' COMMENT 'Full address. Leads to the link',
   created_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   try_at     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   tries      TINYINT UNSIGNED NOT NULL DEFAULT 0,

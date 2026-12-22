@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import type { Event } from '../content'
 
 const part = (options: Intl.DateTimeFormatOptions) => {
@@ -21,6 +22,7 @@ export function EventList({ events }: { events: Event[] }) {
             <h3 className="text-xl sm:text-2xl">{e.name}</h3>
             <p className="mt-1 text-pretty sm:text-lg">{e.text}</p>
             <p className="mt-1 text-slate">{[weekday(e.date), e.place, e.verse && `Read ${e.verse}`].filter(Boolean).join(' • ')}</p>
+            {e.signup ? <Link to={`/events/?event=${e.id}`} aria-label={`Sign up for ${e.name}`} className="pill mt-3 mr-4 bg-amber text-ink hover:bg-fg hover:text-page">Sign up</Link> : null}
             {e.link && <a href={e.link} className="mt-1 inline-block py-2 font-semibold underline underline-offset-4">More about this event</a>}
           </div>
         </li>

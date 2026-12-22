@@ -36,7 +36,7 @@ function pages(site: string): Plugin {
 
       const about = 'Christian talk, testimonies, prayer and gospel music from Ondo State, Nigeria. Listen any time.'
       index.source = page('', 'Worship Hour Radio', about, 'share.jpg', 'summary_large_image')
-      for (const [path, title, description] of [
+      for (const [path, title, description, image = 'share.jpg'] of [
         ['episodes', 'Episodes', about],
         ['events', 'Events', 'Days in the Christian year to pray, read and give thanks together.'],
         ['bible-plan', 'Read the whole Bible in a year', 'Three or four chapters a day, from Genesis to Revelation. Start any day you like.'],
@@ -45,20 +45,28 @@ function pages(site: string): Plugin {
         ['testimony', 'Share your testimony', 'Tell us what God has done for you.'],
         ['prayer', 'Ask for prayer', 'Tell us what you would like prayer for.'],
         ['journey', 'Be on The Journey', 'For gospel song ministers in Ondo State: tell us the story behind your song.'],
-        ['waitlist', 'Join the waitlist', 'Be the first to know when a new episode comes out.'],
+        ['waitlist', 'Hear it first', 'Gospel music, testimonies and prayer from Ondo State, Nigeria. Leave your email and be the first to know.', 'share-waitlist.jpg'],
       ]) {
-        this.emitFile({ type: 'asset', fileName: `${path}/index.html`, source: page(`${path}/`, `${title} | Worship Hour Radio`, description, 'share.jpg', 'summary_large_image') })
+        this.emitFile({ type: 'asset', fileName: `${path}/index.html`, source: page(`${path}/`, `${title} | Worship Hour Radio`, description, image, 'summary_large_image') })
       }
     },
   }
+}
+
+/** The host adds the last slash by itself, Vite does not: /admin would show the public site */
+const adminSlash: Plugin = {
+  name: 'admin-slash',
+  configureServer: ({ middlewares }) => void middlewares.use((request, response, next) => (request.url === '/admin' ? response.writeHead(302, { Location: '/admin/' }).end() : next())),
 }
 
 export default defineConfig(({ mode }) => {
   const site = loadEnv(mode, import.meta.dirname, 'SITE_').SITE_URL ?? 'http://localhost/'
   return {
     base: new URL(site).pathname,
-    plugins: [react(), tailwindcss(), pages(site)],
+    plugins: [react(), tailwindcss(), pages(site), adminSlash],
     resolve: { tsconfigPaths: true },
+    // Two separate pages: listeners never download the admin
+    build: { rolldownOptions: { input: ['index.html', 'admin/index.html'] } },
     server: {
       proxy: {
         // Vite does not run PHP. WAMP does, with this project in C:\wamp\www\worshiphr

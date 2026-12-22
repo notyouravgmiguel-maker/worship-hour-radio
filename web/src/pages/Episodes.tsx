@@ -1,6 +1,6 @@
 import { Search } from 'lucide-react'
-import { useEffect } from 'react'
-import { useSearchParams } from 'react-router'
+import { useEffect, useRef } from 'react'
+import { useLocation, useSearchParams } from 'react-router'
 import { usePlayer } from '../App'
 import { EpisodeGrid } from '../components/EpisodeGrid'
 import { episodes, words } from '../content'
@@ -14,6 +14,13 @@ export function Episodes() {
   const query = params.get('q') ?? ''
   const programme = params.get('programme') ?? ''
   const found = searchEpisodes(episodes, query, programme)
+
+  // The search button at the top leads here
+  const box = useRef<HTMLInputElement>(null)
+  const { key, state } = useLocation()
+  useEffect(() => {
+    if (state?.search) box.current?.focus()
+  }, [key, state])
 
   useEffect(() => {
     document.title = 'Episodes | Worship Hour Radio'
@@ -38,6 +45,7 @@ export function Episodes() {
         <span className="sr-only">Search episodes</span>
         <Search size={20} aria-hidden className="absolute top-4 left-5 text-slate" />
         <input
+          ref={box}
           type="search"
           value={query}
           onChange={(e) => change('q', e.target.value)}

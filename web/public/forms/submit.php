@@ -15,7 +15,7 @@ umask(0077);
 
 // Field => is it required?
 const FORMS = [
-    'testimony' => ['name' => false, 'contact' => false, 'on_air' => false, 'message' => true],
+    'testimony' => ['name' => false, 'contact' => false, 'on_air' => false, 'message' => true, 'on_site' => false],
     'prayer' => ['name' => false, 'contact' => false, 'on_air' => false, 'message' => true],
     'journey' => ['name' => true, 'town' => true, 'contact' => true, 'song' => true, 'link' => false, 'message' => false],
 ];

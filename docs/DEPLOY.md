@@ -46,10 +46,20 @@ Until this is done the site shows its built-in samples, so nothing breaks.
 
    Never put this file or the password in the GitHub repository: it is public. If the password contains a `"`, choose another one.
 4. Open `https://yourdomain.com/wrship/api/content.php`. It should show programmes and episodes. If it says the content is not available, check the first four lines in the file; the reason is in cPanel's error log.
+5. Open `https://yourdomain.com/wrship/admin/`, press **First time here, or forgot your password?**, and fill in the setup code, your email and a password you make up. That is your admin account.
 
 `setup_code` is what lets you make your admin account, and set a new password if you forget it. Empty it (`setup_code = ""`) after you have signed in.
 
-## Setting up uploads (Cloudflare R2)
+## Uploads
+
+There is nothing to set up. Recordings and pictures go to `public_html/wrship/media/` on your own hosting, in small parts, so the host's upload limit does not matter. An hour of sound is about 45 to 60 MB. Watch **Disk Usage** in cPanel, and download the `media` folder now and then: the weekly database backup does not hold it.
+
+If you move the site to another folder, move `media` along.
+
+### Later, if the hosting gets full: Cloudflare R2
+
+R2 asks for a payment card, also for its free 10 GB. With the lines below in `worship-hour.env`, new uploads go there. What was uploaded before stays on the hosting and keeps working.
+
 
 1. In the Cloudflare dashboard, open **R2** and create two buckets: `worshiphr-media` and `worshiphr-backups`. Leave the second one private.
 2. In `worshiphr-media` → **Settings**, connect a custom domain such as `media.yourdomain.com`, and add this **CORS policy** with your own address:
@@ -71,33 +81,24 @@ Until this is done the site shows its built-in samples, so nothing breaks.
 
 ## Setting up email
 
-The site sends three kinds of email: "please confirm" to people who join the waitlist, "new episode" to those who confirmed, and "action needed" to the team when a form comes in. Use Resend, Gmail, or both. With both, Gmail takes over when Resend is down or over its limit (100 emails a day and 3,000 a month on the free plan).
+The site writes to people who join the waitlist ("please confirm", then new episodes and events), to people who answer about an event, and to the team when something arrives. Use Resend, Gmail, or both. With both, you choose on the **Email** page which one goes first for quick emails (confirmations, event answers, the team) and which one for news to the whole waitlist. The other one helps when the first cannot send. Quick emails always go before news.
 
 1. **Resend** (needs your own domain): make an account at resend.com, add your domain under **Domains**, and copy the DNS records it shows into **cPanel → Zone Editor**. When the domain says *Verified*, create an **API key** with *Sending access* only.
 2. **Gmail:** use an account made for the station, not a personal one: people see its address. Turn on **2-Step Verification**, then create an **app password** at myaccount.google.com/apppasswords. A normal password does not work. Gmail stops at roughly 500 emails a day.
-3. Add these lines to `worship-hour.env`. Leave out the ones you do not use:
+3. In the admin, open **Email**, fill in Gmail, Resend or both, press **Save**, then **Send me a test**. It says what went wrong if it did not work.
 
-   ```ini
-   mail_from = "hello@yourdomain.com"
-   resend_key = "re_..."
-   gmail_user = "yourstation@gmail.com"
-   gmail_password = "the 16-letter app password"
-   ```
-4. Test it from **cPanel → Terminal**, or once as a cron job (use your account name). It tries each one and says what went wrong:
-
-   ```
-   /usr/local/bin/php /home/account/public_html/wrship/api/send-mail.php you@example.com
-   ```
-
-   If Resend cannot connect, your host may block port 465. Add `resend_port = "2465"`. If Gmail cannot connect, ask the host to allow outgoing mail to smtp.gmail.com.
-5. In **cPanel → Cron Jobs**, add this every minute (or every five, if your host does not allow it). Nothing is sent without it:
+   If Resend cannot connect, your host may block port 465. Add `resend_port = "2465"` to `worship-hour.env`. If Gmail cannot connect, ask the host to allow outgoing mail to smtp.gmail.com.
+4. In **cPanel → Cron Jobs**, add this every minute (or every five, if your host does not allow it). Nothing is sent without it. The admin's **Email** page shows the exact line for your account, and whether it is running:
 
    ```
    /usr/local/bin/php /home/account/public_html/wrship/api/send-mail.php
    ```
 
-- **Who is the team?** Every admin account. For others, put their addresses in `worship-hour-forms/notify.txt` in your home folder, one on each line.
+- **Who is the team?** Every admin account, and the addresses you add on the **Email** page.
+- **Pictures and social links:** each news email shows a picture that leads to the page: the episode's cover, or the station's. The social links from **Our station** and **Podcast** are at the bottom. The pictures only show once the site is on the internet.
 - **A new episode is announced within a minute or so of coming out**, and that cannot be undone. To publish without an email, set `announced` to 1 in the `episodes` table first. The samples are never announced.
+- **An event is only announced** when "People can sign up" is on. Its form has a switch to leave the email out.
+- The keys are kept in `worship-hour-forms/email.json` in your home folder, outside the website. The admin never shows them again. `mail_from`, `resend_key`, `gmail_user` and `gmail_password` in `worship-hour.env` still work; what is saved in the admin wins.
 - Emails that did not go out are tried again for about five days. The reason is in the `emails` table, under `error`.
 - Resend does not tell the site when an address bounces. Look at its dashboard now and then, and delete those addresses from `subscribers`.
 - Never put these keys in the GitHub repository. If one gets out, delete it at Resend or Google and make a new one.
@@ -112,17 +113,30 @@ In **cPanel → Cron Jobs**, add this once a week (use your account name):
 
 It keeps the newest 8 backups in `worship-hour-backups/` in your home folder, and copies each one to R2 when that is set up. cPanel emails you what it says. To put one back, import the `.sql.gz` file in phpMyAdmin: it replaces everything that is there now.
 
+## Before and after the launch
+
+A new site starts closed: visitors only see the waitlist, on every address. Share `https://yourdomain.com/wrship/waitlist/`; it has its own picture and text in WhatsApp and Facebook.
+
+- **This needs the database.** Without it the whole site shows, and nobody can join the waitlist.
+- Whoever has signed in to the admin sees the whole site in that browser. It is a curtain, not a lock: someone who knows how can look behind it.
+- New episodes are not announced while the site is closed. Events are, because their sign-up page works.
+- **To open:** in the admin, press **Open the website** on the first page. Everyone on the waitlist gets one email that you are open. Set up email first, and press **Send me a test**.
+
 ## Podcast feed
 
 The address is `https://yourdomain.com/api/rss.php`. Before you give it to Spotify, Apple Podcasts and Amazon Music:
 
 - Move to your final domain first. The directories remember the address.
 - Fill in the public email and the podcast cover (square JPG or PNG, 1400 to 3000 pixels wide).
+
+The admin's **Podcast** page checks this for you, has the address to copy and the sign-up page of each app, and says why an episode is not in the feed.
 - Have at least one real episode out. The samples never go into the feed.
 
 ## The database on your computer
 
 With WAMP running and the project in `C:\wamp\www\worshiphr`, create a database called `worshiphr` in phpMyAdmin and import the same two files. `npm run dev` then reads from it through WAMP.
+
+The admin is at `http://localhost:5173/admin/`. The first time, press **First time here, or forgot your password?** and use the `setup_code` from `C:\wamp\worship-hour.env` (make that file with one line, `setup_code = "at least 16 letters and numbers"`, when it is not there).
 
 The forms work too: messages go into the `messages` table. To add `setup_code` or R2 lines on your computer, put them in `C:\wamp\worship-hour.env`.
 
@@ -134,7 +148,7 @@ C:\wamp\bin\php\php8.2.0\php.exe test/api.test.php
 
 ## Reading what people send
 
-The three forms (testimony, prayer, The Journey) go into the `messages` table. Until the admin pages are built, read them in **cPanel → phpMyAdmin**.
+The three forms (testimony, prayer, The Journey) go into the `messages` table. Read and answer them in the admin, under **Messages**: `https://yourdomain.com/wrship/admin/`.
 
 - When the database is down or not set up yet, messages go into `testimony.csv`, `prayer.csv` or `journey.csv` in `worship-hour-forms/` instead, in your cPanel home folder. Look there once after setting up the database: older messages are not moved.
 - The team gets an email when something arrives (see **Setting up email**), at most one every 15 minutes. It says that something came, not what it says. Without Resend or Gmail, the server itself writes to the addresses in `notify.txt`, which often lands in spam.

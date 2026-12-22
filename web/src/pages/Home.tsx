@@ -277,6 +277,7 @@ export function Home() {
             {contact.whatsapp && <ContactLink href={`https://wa.me/${contact.whatsapp}`} icon={<BrandLogo brand="whatsapp" className="size-10" />} label="WhatsApp" value={`+${contact.whatsapp}`} />}
             {contact.email && <ContactLink href={`mailto:${contact.email}`} icon={<Mail size={34} strokeWidth={1.75} aria-hidden />} label="Email" value={contact.email} />}
             {contact.whatsappChannel && <ContactLink href={contact.whatsappChannel} icon={<BrandLogo brand="whatsapp" className="size-10" />} label="Follow us on WhatsApp" value="New episodes in your updates" />}
+            {(['instagram', 'facebook', 'tiktok'] as const).map((brand) => contact[brand] && <ContactLink key={brand} href={contact[brand]} icon={<BrandLogo brand={brand} className="size-10" />} label={brandName(brand)} value="Follow us" />)}
           </div>
         </section>
         )}

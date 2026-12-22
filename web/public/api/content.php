@@ -32,10 +32,10 @@ guarded(function () {
         'programmes' => run("SELECT name, line, photo, need FROM programmes WHERE active = 1 ORDER BY sort_order, id")->fetchAll(),
         'episodes' => $episodes,
         // One day of slack: the visitor's own clock decides when an event is over
-        'events' => run('SELECT name, date, text, verse, place, link FROM events WHERE date >= CURDATE() - INTERVAL 1 DAY ORDER BY date, id')->fetchAll(),
-        'testimonies' => run('SELECT name, source, text FROM testimonies ORDER BY sort_order, id')->fetchAll(),
+        'events' => run('SELECT id, name, date, text, verse, place, link, signup FROM events WHERE date >= CURDATE() - INTERVAL 1 DAY ORDER BY date, id')->fetchAll(),
+        'testimonies' => run('SELECT name, source, text FROM testimonies WHERE agreed = 1 ORDER BY sort_order, id')->fetchAll(),
         'platforms' => $platforms,
         'about' => ['story' => paragraphs($site['story']), 'people' => json_decode($site['people'] ?? '[]')],
-        'contact' => ['whatsapp' => $site['whatsapp'], 'email' => $site['email'], 'whatsappChannel' => $site['whatsapp_channel']],
+        'contact' => ['whatsapp' => $site['whatsapp'], 'email' => $site['email'], 'whatsappChannel' => $site['whatsapp_channel'], 'instagram' => $site['instagram'], 'facebook' => $site['facebook'], 'tiktok' => $site['tiktok']],
     ]);
 });

@@ -16,6 +16,7 @@ const forms = {
       { name: 'contact', label: contact, hint: 'Only if we may contact you about it.' },
     ],
     onAir: 'You may read my testimony on air.',
+    onSite: 'You may put my testimony, with my name, on this website.',
   },
   prayer: {
     fields: [
@@ -24,6 +25,7 @@ const forms = {
       { name: 'contact', label: contact, hint: 'Only if you would like us to reply.' },
     ],
     onAir: 'You may mention my request on air.',
+    onSite: undefined,
   },
   journey: {
     fields: [
@@ -35,8 +37,9 @@ const forms = {
       { name: 'message', label: 'The story behind the song', hint: 'A short version is fine.', long: true },
     ],
     onAir: undefined,
+    onSite: undefined,
   },
-} satisfies Record<string, { fields: Field[]; onAir?: string }>
+} satisfies Record<string, { fields: Field[]; onAir?: string; onSite?: string }>
 
 export function FormPage({ kind }: { kind: keyof typeof forms }) {
   const form = forms[kind]
@@ -106,12 +109,12 @@ export function FormPage({ kind }: { kind: keyof typeof forms }) {
             </div>
           )
         })}
-        {form.onAir && (
-          <label className="flex cursor-pointer items-start gap-3 py-1">
-            <input type="checkbox" name="on_air" value="yes" className="mt-0.5 size-5 shrink-0 accent-fg" />
-            <span>{form.onAir}</span>
+        {[['on_air', form.onAir], ['on_site', form.onSite]].map(([name, text]) => text && (
+          <label key={name} className="flex cursor-pointer items-start gap-3 py-1">
+            <input type="checkbox" name={name} value="yes" className="mt-0.5 size-5 shrink-0 accent-fg" />
+            <span>{text}</span>
           </label>
-        )}
+        ))}
         {/* People never see this. Spam programs fill it in. */}
         <div className="hidden" aria-hidden>
           <input name="leave_empty" tabIndex={-1} autoComplete="off" />
@@ -122,7 +125,7 @@ export function FormPage({ kind }: { kind: keyof typeof forms }) {
           <button type="submit" aria-disabled={state === 'sending'} className="pill bg-amber px-8 text-lg text-ink hover:bg-fg hover:text-page aria-disabled:opacity-60">
             {state === 'sending' ? 'Sending…' : words(`${kind}.button`)}
           </button>
-          <p className="mt-4 text-pretty text-slate">Only the Worship Hour Radio team sees what you send. {form.onAir && 'Nothing goes on air unless you tick the box.'}</p>
+          <p className="mt-4 text-pretty text-slate">Only the Worship Hour Radio team sees what you send. {form.onSite ? 'Nothing goes on air or on the website unless you tick the box.' : form.onAir && 'Nothing goes on air unless you tick the box.'}</p>
         </div>
       </form>
     </div>

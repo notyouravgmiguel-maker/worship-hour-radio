@@ -12,6 +12,8 @@
 declare(strict_types=1);
 
 require __DIR__ . '/auth.php';
+require __DIR__ . '/mail.php';
+require __DIR__ . '/r2.php';
 
 // Field => [kind, longest, is it required?]
 const LISTS = [
@@ -24,25 +26,30 @@ const LISTS = [
         'published' => ['yes_no'], 'published_at' => ['time'], 'announced' => ['yes_no'],
     ]],
     'events' => ['order' => 'date, id', 'fields' => [
-        'name' => ['text', 150, true], 'date' => ['day', 0, true], 'text' => ['text', 500, true], 'verse' => ['text', 100], 'place' => ['text', 200], 'link' => ['url', 500],
+        'name' => ['text', 150, true], 'date' => ['day', 0, true], 'text' => ['text', 500, true], 'verse' => ['text', 100], 'place' => ['text', 200], 'link' => ['url', 500], 'signup' => ['yes_no'], 'announced' => ['yes_no'],
     ]],
     'testimonies' => ['order' => 'sort_order, id', 'fields' => [
-        'name' => ['text', 100, true], 'source' => ['text', 100], 'text' => ['text', 600, true], 'sort_order' => ['number'],
+        'name' => ['text', 100, true], 'source' => ['text', 100], 'text' => ['text', 600, true], 'agreed' => ['yes', 0, true], 'sort_order' => ['number'],
     ]],
     'releases' => ['order' => 'id DESC', 'fields' => [
         'minister' => ['text', 150, true], 'song' => ['text', 200, true], 'contact' => ['text', 200], 'signed_on' => ['day_or_none'], 'form_note' => ['text', 500],
         'worldwide' => ['yes_no'], 'sync' => ['yes_no'], 'episode_id' => ['number_or_none'],
     ]],
     'bible_plan' => ['order' => 'id', 'fixed' => true, 'fields' => ['reading' => ['text', 200, true], 'episode_id' => ['number_or_none']]],
+    'tracks' => ['order' => 'name, id', 'fields' => [
+        'name' => ['text', 150, true], 'audio' => ['file', 500, true], 'bytes' => ['number'], 'seconds' => ['number', 0, true], 'licence' => ['text', 500, true],
+    ]],
     // Headings, texts, photos and switches. What fits in value depends on the row's kind
     'words' => ['order' => 'id', 'fixed' => true, 'fields' => ['value' => ['text', 1000]]],
     // Written by visitors: the admin can tick them off and delete them, not rewrite them
     'messages' => ['order' => 'handled, id DESC', 'no_adding' => true, 'fields' => ['handled' => ['yes_no']]],
+    // They sign up themselves. The admin can correct an answer, such as one given by phone
+    'guests' => ['order' => 'coming DESC, id DESC', 'no_adding' => true, 'fields' => ['coming' => ['yes_no']]],
     // Can be removed, not added: only the owner of an address can put it on the list
     'subscribers' => ['order' => 'id DESC', 'no_adding' => true, 'fields' => []],
     'site' => ['order' => 'id', 'fixed' => true, 'fields' => [
         'spotify' => ['url', 500], 'applepodcasts' => ['url', 500], 'amazonmusic' => ['url', 500], 'youtube' => ['url', 500],
-        'whatsapp' => ['digits', 15], 'whatsapp_channel' => ['url', 500], 'email' => ['email', 254], 'podcast_cover' => ['file', 500], 'story' => ['text', 16000], 'people' => ['people'],
+        'whatsapp' => ['digits', 15], 'whatsapp_channel' => ['url', 500], 'instagram' => ['url', 500], 'facebook' => ['url', 500], 'tiktok' => ['url', 500], 'podcast_name' => ['text', 100], 'podcast_about' => ['text', 4000], 'email' => ['email', 254], 'podcast_cover' => ['file', 500], 'story' => ['text', 16000], 'people' => ['people'],
     ]],
 ];
 
@@ -92,6 +99,10 @@ function checked(string $field, array $rule, $value)
         case 'digits':
             $good = $value === '' || (is_string($value) && preg_match("/^[1-9]\\d{6,{$max}}$/D", $value) && strlen($value) <= $max);
             break;
+        case 'yes': // a testimony cannot be saved without the person's permission
+            $good = in_array($value, [true, 1], true);
+            $value = 1;
+            break;
         case 'yes_no':
             $good = in_array($value, [true, false, 0, 1], true);
             $value = $good ? (int) $value : $value;
@@ -136,8 +147,11 @@ function rows(string $list, ?int $id = null): array
     $rows = run("SELECT * FROM `$list`" . ($id === null ? ' ORDER BY ' . LISTS[$list]['order'] : ' WHERE id = ?'), $id === null ? [] : [$id])->fetchAll();
     foreach ($rows as &$row) {
         unset($row['token']);
+        if ($list === 'events') {
+            $row += array_map('intval', run('SELECT COALESCE(SUM(IF(coming, people, 0)), 0) AS coming, COUNT(IF(coming, NULL, 1)) AS not_coming FROM guests WHERE event_id = ?', [$row['id']])->fetch());
+        }
         foreach (['links', 'people'] as $field) {
-            if (isset($row[$field])) {
+            if (is_string($row[$field] ?? null)) { // a guest's people is a number
                 $row[$field] = json_decode($row[$field]);
             }
         }
@@ -180,7 +194,7 @@ guarded(function () {
     $method = $_SERVER['REQUEST_METHOD'];
 
     if ($list === null && $method === 'GET') {
-        answer(200, run(
+        $numbers = run(
             'SELECT (SELECT COUNT(*) FROM episodes e JOIN programmes p ON p.id = e.programme_id WHERE ' . OUT . ") AS episodes_out,
                 (SELECT COUNT(*) FROM episodes WHERE published = 1 AND published_at > NOW()) AS scheduled,
                 (SELECT COUNT(*) FROM episodes WHERE published = 0) AS drafts,
@@ -189,8 +203,19 @@ guarded(function () {
                 (SELECT COUNT(*) FROM subscribers WHERE confirmed_at IS NOT NULL) AS subscribers,
                 (SELECT COUNT(*) FROM emails WHERE sent_at IS NULL AND tries < 8) AS emails_waiting,
                 (SELECT COUNT(*) FROM emails WHERE sent_at IS NULL AND tries >= 8) AS emails_lost,
+                (SELECT error FROM emails WHERE error <> '' ORDER BY id DESC LIMIT 1) AS email_error,
+                (SELECT COUNT(*) FROM episodes WHERE slug LIKE 'sample-%') AS samples,
                 (SELECT CAST(COALESCE(SUM(bytes), 0) AS UNSIGNED) FROM episodes) AS audio_bytes"
-        )->fetch());
+        )->fetch();
+        // The bell: what came in lately, newest first
+        $recent = run(
+            "(SELECT 'message' AS kind, form AS what, name AS who, id AS about, received_at AS at FROM messages ORDER BY received_at DESC LIMIT 20)
+             UNION ALL (SELECT IF(g.coming, 'coming', 'not_coming'), e.name, g.name, e.id, g.signed_at FROM guests g JOIN events e ON e.id = g.event_id ORDER BY g.signed_at DESC LIMIT 20)
+             UNION ALL (SELECT 'joined', '', email, id, confirmed_at FROM subscribers WHERE confirmed_at IS NOT NULL ORDER BY confirmed_at DESC LIMIT 20)
+             ORDER BY at DESC LIMIT 20"
+        )->fetchAll();
+        $ran = @filemtime(data_folder() . '/mail-ran.txt');
+        answer(200, $numbers + ['recent' => $recent, 'open' => site_is_open(), 'launched' => (bool) run('SELECT launched FROM site')->fetchColumn(), 'timer_ready' => $ran && time() - $ran < 900] + ['email_ready' => senders() !== [], 'uploads_ready' => is_writable(is_dir(dirname(__DIR__) . '/media') ? dirname(__DIR__) . '/media' : dirname(__DIR__)) || (r2_put_url('r2_bucket', 'x', 'image/png') !== null && (settings()['r2_public'] ?? '') !== '')]);
     }
     if (!is_string($list) || !isset(LISTS[$list])) {
         answer(404, ['error' => 'There is no such list.']);
@@ -216,7 +241,7 @@ guarded(function () {
             if ($fixed) {
                 throw new DomainException('This one can be changed, not deleted.');
             }
-            run("DELETE FROM `$list` WHERE id = ?", [$id]); // an episode's uploaded files stay in R2
+            run("DELETE FROM `$list` WHERE id = ?", [$id]); // an episode's uploaded files stay where they are
             answer(200, ['ok' => true]);
         }
         if ($id === null && ($fixed || (LISTS[$list]['no_adding'] ?? false))) {

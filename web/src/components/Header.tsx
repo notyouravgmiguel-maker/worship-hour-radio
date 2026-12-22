@@ -1,4 +1,4 @@
-import { Pause, Play } from 'lucide-react'
+import { Pause, Play, Search } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { KineticMenu } from '@/components/ui/kinetic-menu'
@@ -37,7 +37,8 @@ export function Header({ current, playingSlug, toggle }: { current: Episode | nu
         <Link to="/" className="min-w-0">
           <Logo file="logo" label="Worship Hour Radio, home" className="h-auto w-37 max-w-full sm:w-40" />
         </Link>
-        <div className="flex shrink-0 items-center sm:gap-2">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+          <Link to="/episodes/" state={{ search: true }} aria-label="Search episodes" className="grid size-11 place-items-center rounded-full text-white hover:bg-white/15"><Search size={22} aria-hidden /></Link>
           {episode && (
             // On a phone the hero has its own button right below
             <button

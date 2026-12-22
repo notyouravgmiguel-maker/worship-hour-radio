@@ -14,9 +14,6 @@ INSERT INTO episodes (programme_id, slug, title, notes, audio, seconds, publishe
   (1, 'sample-journey', 'A minister tells the story behind the song', 'A guest on The Journey talks about the song they are known for: where it came from, and what it cost to write.
 
 This is a sample. The sound is only a test tone.', 'sample.wav', 12, 1, '2026-12-22 06:00:00'),
-  (2, 'sample-testimony', 'A listener shares what God has done', 'A listener tells, in their own words, what God has done for them.
-
-This is a sample. The sound is only a test tone.', 'sample.wav', 12, 1, '2026-12-22 06:00:00'),
   (3, 'sample-prayer', 'Praying together for our families', 'A guided time of prayer for the home. Join in from wherever you are.
 
 This is a sample. The sound is only a test tone.', 'sample.wav', 12, 1, '2026-12-22 06:00:00'),
@@ -34,19 +31,10 @@ INSERT INTO events (name, date, text, verse) VALUES
   ('Pentecost Sunday', '2027-05-16', 'The coming of the Holy Spirit.', 'Acts 2:4'),
   ('Christmas Day', '2027-12-25', 'The birth of Jesus Christ.', 'Luke 2:11');
 
--- Told in the Bible (KJV)
-INSERT INTO testimonies (name, source, text, sort_order) VALUES
-  ('The man born blind', 'John 9:25', 'One thing I know, that, whereas I was blind, now I see.', 1),
-  ('David', 'Psalm 34:4', 'I sought the LORD, and he heard me, and delivered me from all my fears.', 2),
-  ('Hannah', '1 Samuel 1:27', 'For this child I prayed; and the LORD hath given me my petition which I asked of him.', 3),
-  ('The woman at the well', 'John 4:29', 'Come, see a man, which told me all things that ever I did: is not this the Christ?', 4),
-  ('Paul', '2 Timothy 4:17', 'The Lord stood with me, and strengthened me.', 5),
-  ('Mary', 'Luke 1:49', 'For he that is mighty hath done to me great things; and holy is his name.', 6),
-  ('Jonah', 'Jonah 2:2', 'I cried by reason of mine affliction unto the LORD, and he heard me.', 7);
-
 INSERT INTO site (id) VALUES (1);
 
 INSERT INTO words (name, page, label, kind, value) VALUES
+  ('site.open', 'Features', 'The website is open. Off: people only see the waitlist', 'switch', 'off'),
   ('feature.bible', 'Features', 'Bible plan page', 'switch', 'on'),
   ('feature.events', 'Features', 'Events page and list', 'switch', 'on'),
   ('feature.testimony', 'Features', 'Testimony form', 'switch', 'on'),
@@ -122,7 +110,9 @@ INSERT INTO words (name, page, label, kind, value) VALUES
   ('journey.thanks', 'The Journey form', 'Heading after sending', 'text', 'Thank you, we have your details'),
   ('journey.after', 'The Journey form', 'Text after sending', 'text', 'We will use the contact you gave us to reply.'),
   ('waitlist.title', 'Waitlist', 'Heading, also the name in menus', 'text', 'Join the waitlist'),
-  ('waitlist.intro', 'Waitlist', 'Text', 'text', 'Be the first to know when a new episode comes out. We only write when there is something to hear, and you can leave at any time.'),
+  ('waitlist.headline', 'Waitlist', 'Big words on the page', 'text', 'Hear it first.'),
+  ('waitlist.before', 'Waitlist', 'Text before the website opens', 'text', 'Worship Hour Radio opens soon: gospel music, testimonies and prayer from Ondo State. Leave your email and you will know the day we open.'),
+  ('waitlist.intro', 'Waitlist', 'Text', 'text', 'Be the first to know when an episode comes out or an event is coming. We only write then, and you can leave at any time.'),
   ('waitlist.button', 'Waitlist', 'Button', 'text', 'Tell me first'),
   ('waitlist.thanks', 'Waitlist', 'Heading after joining', 'text', 'Check your email'),
   ('waitlist.after', 'Waitlist', 'Text after joining', 'text', 'We are sending you an email. Press the button in it to finish. It can take a few minutes, and it may be in your spam folder.');

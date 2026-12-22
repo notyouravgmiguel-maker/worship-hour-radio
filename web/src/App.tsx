@@ -1,12 +1,12 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { createBrowserRouter, Outlet, ScrollRestoration, useLocation, useNavigationType, useOutletContext } from 'react-router'
+import { createBrowserRouter, Outlet, ScrollRestoration, useLocation, useNavigationType, useOutletContext, useSearchParams } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { OutlineFooter } from '@/components/ui/outline-footer'
 import { Dock, tabOf } from './components/Dock'
 import { Header } from './components/Header'
 import { Player, savePosition } from './components/Player'
-import { linked, type Episode } from './content'
-import { asset } from './lib'
+import { isOpen, linked, type Episode } from './content'
+import { asset, load } from './lib'
 import { About } from './pages/About'
 import { BiblePlan } from './pages/BiblePlan'
 import { EpisodePage } from './pages/EpisodePage'
@@ -22,6 +22,17 @@ export type PlayerControls = { playingSlug?: string; toggle: (episode: Episode) 
 
 export const usePlayer = () => useOutletContext<PlayerControls>()
 
+// The admin leaves this mark in the browser, so the team can look around before the website opens.
+// It is a curtain, not a lock: who knows the trick can look too.
+const preview = !isOpen() && load('preview', false)
+const closed = !isOpen() && !preview
+
+/** All there is before the website opens: the waitlist, and the links in emails about an event */
+function Soon() {
+  const [params] = useSearchParams()
+  return params.has('event') || params.has('me') ? <Events /> : <Waitlist closed />
+}
+
 /** Around every page, and never rebuilt between them: that is what keeps the sound going. */
 function Layout() {
   const audio = useRef<HTMLAudioElement>(null)
@@ -31,6 +42,7 @@ function Layout() {
   const { pathname } = useLocation()
   const back = useNavigationType() === 'POP'
   const shown = useRef(pathname)
+  const poster = closed || pathname.startsWith('/waitlist') // stands on its own, but the sound keeps playing
 
   useLayoutEffect(() => {
     const from = shown.current
@@ -83,15 +95,16 @@ function Layout() {
       >
         Skip to content
       </a>
-      <Header current={current} playingSlug={playing ? current?.slug : undefined} toggle={toggle} />
-      <main ref={main} id="main" tabIndex={-1} className="overflow-x-clip outline-none max-md:min-h-svh max-md:pb-(--bottom)">
+      {preview && !poster && <p className="pointer-events-none fixed inset-x-0 top-[calc(4.5rem+env(safe-area-inset-top))] z-30 mx-auto w-fit rounded-full bg-amber px-4 py-1.5 text-sm font-semibold text-ink shadow-lg md:top-24">Not open yet. Only you see this.</p>}
+      {!poster && <Header current={current} playingSlug={playing ? current?.slug : undefined} toggle={toggle} />}
+      <main ref={main} id="main" tabIndex={-1} className={`overflow-x-clip outline-none ${poster ? '' : 'max-md:min-h-svh max-md:pb-(--bottom)'}`}>
         <Outlet context={{ playingSlug: playing ? current?.slug : undefined, toggle } satisfies PlayerControls} />
       </main>
-      <OutlineFooter />
+      {!poster && <OutlineFooter />}
       {/* Floats over the page on a phone, where main leaves room for it. Its gaps let taps through. */}
       <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 *:pointer-events-auto max-md:pb-[env(safe-area-inset-bottom)] md:sticky">
         <Player audio={audio} episode={current} playing={playing} onPlaying={setPlaying} onToggle={toggle} onClose={close} />
-        <Dock />
+        {!poster && <Dock />}
       </div>
     </>
   )
@@ -101,7 +114,7 @@ const router = createBrowserRouter(
   [
     {
       element: <Layout />,
-      children: [
+      children: closed ? [{ path: '*', element: <Soon /> }] : [
         { path: '/', element: <Home /> },
         { path: '/episodes', element: <Episodes /> },
         { path: '/episodes/:slug', element: <EpisodePage /> },

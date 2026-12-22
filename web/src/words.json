@@ -1,4 +1,5 @@
 {
+  "site.open": ["Features", "The website is open. Off: people only see the waitlist", "switch", "off"],
   "feature.bible": ["Features", "Bible plan page", "switch", "on"],
   "feature.events": ["Features", "Events page and list", "switch", "on"],
   "feature.testimony": ["Features", "Testimony form", "switch", "on"],
@@ -74,7 +75,9 @@
   "journey.thanks": ["The Journey form", "Heading after sending", "text", "Thank you, we have your details"],
   "journey.after": ["The Journey form", "Text after sending", "text", "We will use the contact you gave us to reply."],
   "waitlist.title": ["Waitlist", "Heading, also the name in menus", "text", "Join the waitlist"],
-  "waitlist.intro": ["Waitlist", "Text", "text", "Be the first to know when a new episode comes out. We only write when there is something to hear, and you can leave at any time."],
+  "waitlist.headline": ["Waitlist", "Big words on the page", "text", "Hear it first."],
+  "waitlist.before": ["Waitlist", "Text before the website opens", "text", "Worship Hour Radio opens soon: gospel music, testimonies and prayer from Ondo State. Leave your email and you will know the day we open."],
+  "waitlist.intro": ["Waitlist", "Text", "text", "Be the first to know when an episode comes out or an event is coming. We only write then, and you can leave at any time."],
   "waitlist.button": ["Waitlist", "Button", "text", "Tell me first"],
   "waitlist.thanks": ["Waitlist", "Heading after joining", "text", "Check your email"],
   "waitlist.after": ["Waitlist", "Text after joining", "text", "We are sending you an email. Press the button in it to finish. It can take a few minutes, and it may be in your spam folder."]

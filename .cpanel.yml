@@ -5,4 +5,5 @@ deployment:
     # When ready to go live, change this to: $HOME/public_html/
     - export DEPLOYPATH=$HOME/public_html/wrship/
     - /bin/mkdir -p "$DEPLOYPATH"
-    - /bin/cp -R dist/* "$DEPLOYPATH"
+    # The dot takes .htaccess along, which * leaves behind
+    - /bin/cp -R dist/. "$DEPLOYPATH"

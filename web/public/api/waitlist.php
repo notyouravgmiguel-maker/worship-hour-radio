@@ -1,6 +1,6 @@
 <?php
 /**
- * The waitlist: people who want an email when an episode comes out.
+ * The waitlist: people who want an email when an episode or event comes.
  *   POST {email}      join. Nothing is sent until they press the button in the first email
  *   POST {confirm}    that button
  *   POST {leave}      leave the list
@@ -43,9 +43,9 @@ guarded(function () {
     if (run('UPDATE subscribers SET asked_at = NOW() WHERE email = ? AND asked_at < NOW() - INTERVAL 10 MINUTE', [$email])->rowCount()) {
         $person = run('SELECT token, confirmed_at FROM subscribers WHERE email = ?', [$email])->fetch();
         if ($person['confirmed_at'] === null) {
-            queue_email('confirm', $email, 'Please confirm your email', "Someone, hopefully you, asked us to write to this address when a new episode comes out.\n\nPress the button to join. If it was not you, do nothing and you will not hear from us again.", site_url() . "waitlist/?confirm={$person['token']}", 'Yes, add me');
+            queue_email('confirm', $email, 'Please confirm your email', "Someone, hopefully you, asked us to write to this address " . (site_is_open() ? 'when' : 'when Worship Hour Radio opens, and when') . " a new episode comes out or an event is coming.\n\nPress the button to join. If it was not you, do nothing and you will not hear from us again.", site_url() . "waitlist/?confirm={$person['token']}", 'Yes, add me');
         } else {
-            queue_email('confirm', $email, 'You are already on the list', 'We will write as soon as the next episode comes out.', site_url() . 'episodes/', 'See the episodes');
+            queue_email('confirm', $email, 'You are already on the list', 'We will write as soon as there is something new.', site_is_open() ? site_url() . 'episodes/' : '', 'See the episodes');
         }
     }
     answer(200, ['ok' => true]); // the same for everyone: this page does not tell who is on the list

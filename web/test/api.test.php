@@ -108,10 +108,10 @@ try {
 
     // What visitors get
     [$status, $c] = call('api/content.php');
-    same([200, 4, 7, 4], [$status, count($c['episodes']), count($c['testimonies']), count($c['platforms'])], 'starting content');
+    same([200, 3, 0, 4], [$status, count($c['episodes']), count($c['testimonies']), count($c['platforms'])], 'starting content');
     same(['The Journey', 'Testimony Time', 'Prayer Time', 'Bible Reading', 'Talk Shows', 'Gospel Music', 'Moral Stories'], array_column($c['programmes'], 'name'), 'programmes, in order');
     same(['photos/praying.webp', 'I need prayer'], [$c['programmes'][2]['photo'], $c['programmes'][2]['need']], 'what each one is for');
-    same([['story' => [], 'people' => []], ['whatsapp' => '', 'email' => '', 'whatsappChannel' => '']], [$c['about'], $c['contact']], 'empty details');
+    same([['story' => [], 'people' => []], ['whatsapp' => '', 'email' => '', 'whatsappChannel' => '', 'instagram' => '', 'facebook' => '', 'tiktok' => '']], [$c['about'], $c['contact']], 'empty details');
     $plan = call('api/plan.php')[1]['days'];
     same([365, ['day' => 1, 'reading' => 'Genesis 1–3', 'episode' => null]], [count($plan), $plan[0]], 'reading plan');
 
@@ -168,17 +168,17 @@ try {
     same([201, 0, null, 500000000], [$status, $episode['published'], $episode['links'], $episode['bytes']], 'a new episode is a draft');
     $id = $episode['id'];
     $out = fn() => array_column(call('api/content.php')[1]['episodes'], 'slug');
-    same(4, count($out()), 'a draft is not on the site');
+    same(3, count($out()), 'a draft is not on the site');
     same(404, call('episodes/page.php?slug=e-yin-oluwa')[0], 'a draft has no page');
     same(false, strpos(call('api/rss.php')[1], '<item>'), 'samples and drafts are not in the feed');
     same(200, $save("episodes&id=$id", ['published' => true, 'published_at' => date('Y-m-d', time() + 200000) . 'T08:00'])[0], 'planned for later');
-    same(4, count($out()), 'it waits');
+    same(3, count($out()), 'it waits');
     same(1, call('api/admin.php', null, $second)[1]['scheduled'], 'overview');
     $save("bible_plan&id=1", ['episode_id' => $id]);
     same(null, call('api/plan.php')[1]['days'][0]['episode'], 'the plan does not give it away either');
     [$status, $episode] = $save("episodes&id=$id", ['published_at' => '2020-02-29T08:30', 'links' => ['spotify' => 'https://open.spotify.com/x'], 'cover' => 'https://media.example.com/c.png']);
     same([200, '2020-02-29 08:30:00', $new['title'], ['spotify' => 'https://open.spotify.com/x']], [$status, $episode['published_at'], $episode['title'], $episode['links']], 'only what is sent changes');
-    $shown = call('api/content.php')[1]['episodes'][4];
+    $shown = call('api/content.php')[1]['episodes'][3];
     same(['e-yin-oluwa', 'The Journey', '2020-02-29', 1800, ['One & two', 'Three'], 'https://media.example.com/c.png'], [$shown['slug'], $shown['programme'], $shown['date'], $shown['seconds'], $shown['notes'], $shown['cover']], 'on the site');
     same('e-yin-oluwa', call('api/plan.php')[1]['days'][0]['episode'], 'and in the plan');
 
@@ -216,13 +216,17 @@ try {
     same(201, $save('programmes', ['name' => 'Talk', 'cover' => 'bible'])[0], 'new programme');
     same(409, $save('programmes', ['name' => 'Talk', 'cover' => 'bible'])[0], 'twice');
     $save('programmes&id=1', ['active' => false]);
-    same([3, false], [count($out()), strpos(call('api/rss.php')[1], '<item>')], 'a programme that is off takes its episodes along');
+    same([2, false], [count($out()), strpos(call('api/rss.php')[1], '<item>')], 'a programme that is off takes its episodes along');
     $save('programmes&id=1', ['active' => true]);
     same(201, $save('events', ['name' => 'Today', 'date' => date('Y-m-d'), 'text' => 'x', 'link' => ''])[0], 'new event');
     same(400, $save('events', ['name' => 'x', 'date' => '2027-13-01', 'text' => 'x'])[0], 'month 13');
     same(201, $save('events', ['name' => 'Over', 'date' => '2020-01-01', 'text' => 'x'])[0], 'old event');
     same(false, in_array('Over', array_column(call('api/content.php')[1]['events'], 'name'), true), 'past events are hidden');
-    same(201, $save('testimonies', ['name' => 'Ayọ̀', 'source' => 'Akure', 'text' => 'He did it.'])[0], 'new testimony');
+    same(201, $save('testimonies', ['name' => 'Ayọ̀', 'source' => 'Akure', 'text' => 'He did it.', 'agreed' => true])[0], 'new testimony');
+    same([400, 400], [$save('testimonies', ['name' => 'x', 'text' => 'x'])[0], $save('testimonies', ['name' => 'x', 'text' => 'x', 'agreed' => false])[0]], 'a testimony needs the person\'s yes');
+    $db->exec("INSERT INTO testimonies (name, text) VALUES ('Nobody asked', 'x')");
+    same(['Ayọ̀'], array_column(call('api/content.php')[1]['testimonies'], 'name'), 'only those show');
+    $db->exec("DELETE FROM testimonies WHERE name = 'Nobody asked'");
     [$status, $release] = $save('releases', ['minister' => 'A', 'song' => 'B', 'signed_on' => '2026-12-01', 'worldwide' => true, 'episode_id' => $id]);
     same([201, 1, 0, $id], [$status, $release['worldwide'], $release['sync'], $release['episode_id']], 'permission');
     same(400, $save('bible_plan', ['reading' => 'x'])[0], 'the plan has 365 days');
@@ -269,6 +273,8 @@ try {
     same([200, 200, 200], [$join(['email' => ' Ada@Example.com ']), $join(['email' => 'ada@example.com']), $join(['email' => 'bola@example.com'])], 'joining');
     same([400, 400, 400, 403, 405], [$join(['email' => 'x']), $join(['email' => ['x']]), $join(['email' => 'bot@example.com', 'leave_empty' => 'x']), $join(['email' => 'c@example.com'], ['Sec-Fetch-Site: cross-site']), call('api/waitlist.php')[0]], 'not joining');
     same(['', []], send_mail(), 'quiet before a sender is set up');
+    $ready = fn() => array_map(fn($what) => call('api/admin.php', null, $second)[1][$what], ['email_ready', 'uploads_ready', 'samples', 'email_error']);
+    same([false, true, 3, null], $ready(), 'the overview says what is not set up yet');
     $with = $lines . "mail_from = \"hello@example.org\"\nresend_key = \"re_123\"\ngmail_user = \"station@gmail.com\"\ngmail_password = \"abcd efgh\"\n";
     file_put_contents($config, $with);
     file_put_contents("$folder/notify.txt", "helper@example.com\nnot an address\nME@example.com\n");
@@ -277,17 +283,34 @@ try {
     same(['', ['ada@example.com', 'bola@example.com', 'me@example.com', 'helper@example.com']], [$said, array_column($mails, 'to')], 'one confirmation each, then the team');
     same(['resend', 'Worship Hour Radio <hello@example.org>', 'Please confirm your email', true], [$mails[0]['by'], $mails[0]['from'], $mails[0]['subject'], strpos($mails[0]['head'], 'Reply-To: hi@example.com') !== false], 'from Resend');
     same([1, false], [preg_match('/Prayer requests: \d+.*People for The Journey: 1/s', $mails[2]['text']), strpos($mails[2]['text'], 'Ẹniọlá')], 'the team hears that something came, not what');
+    same(true, strpos($mails[2]['text'], '/admin/#/messages') !== false, 'with a button to the messages');
+    same(true, $ready()[0], 'email is set up now');
     same([0, 0], [preg_match('/^List-Unsubscribe/m', $mails[0]['head']), count(send_mail()[1])], 'and nothing twice');
     preg_match('~waitlist/\?confirm=([0-9a-f]{32})"~', $mails[0]['text'], $token);
     same([404, 404, 200, 200], [$join(['confirm' => 'x']), $join(['confirm' => ['x']]), $join(['confirm' => $token[1]]), $join(['confirm' => $token[1]])], 'confirming');
     same([1, 0], [call('api/admin.php', null, $second)[1]['subscribers'], call('api/admin.php', null, $second)[1]['emails_waiting']], 'overview counts them');
     same([false, 400], [array_key_exists('token', $read('subscribers')['rows'][0]), $save('subscribers', ['email' => 'x@example.com'])[0]], 'the admin sees who, and cannot add anyone');
 
-    $fresh = $save('episodes', ['slug' => 'ore-ofe', 'title' => "Oore-ọ̀fẹ́ <i>&", 'published' => true, 'published_at' => '2026-01-01 08:00'] + $new)[1];
+    // Before the website opens
+    $overview = fn() => call('api/admin.php', null, $second)[1];
+    $open = fn(bool $yes) => $save('words&id=' . $db->query("SELECT id FROM words WHERE name = 'site.open'")->fetchColumn(), ['value' => $yes ? 'on' : 'off'])[0];
+    same([false, false, 'off'], [$overview()['open'], $overview()['launched'], call('api/content.php')[1]['words']['site.open']], 'a new site starts with the waitlist only');
+    same([true, false], [strpos($mails[0]['text'], 'when Worship Hour Radio opens') !== false, strpos($mails[0]['text'], 'See the episodes')], 'the confirmation says so');
+    $save('episodes', ['slug' => 'held-back', 'title' => 'The first one', 'published' => true, 'published_at' => '2026-01-01 08:00'] + $new);
+    same([], send_mail()[1], 'an episode waits for the opening');
+    same([200, true], [$open(true), $overview()['open']], 'opening');
+    [$said, $mails] = send_mail();
+    same(['', [['ada@example.com', 'Worship Hour Radio is open']], true], [$said, array_map(fn($m) => [$m['to'], $m['subject']], $mails), strpos($mails[0]['text'], 'The first one (') !== false], 'the waitlist hears it, in one email, with what there is to hear');
+    same([true, [200, 200], []], [$overview()['launched'], [$open(false), $open(true)], send_mail()[1]], 'only the first time');
+    $db->exec("DELETE FROM episodes WHERE slug = 'held-back'");
+
+    same(200, $save('site&id=1', ['instagram' => 'https://instagram.com/worship?a=1&b=2'])[0], 'a social link');
+    $fresh = $save('episodes', ['slug' => 'ore-ofe', 'cover' => 'https://media.example.com/a.jpg', 'title' => "Oore-ọ̀fẹ́ <i>&", 'published' => true, 'published_at' => '2026-01-01 08:00'] + $new)[1];
     file_put_contents("$folder/refuse-resend.txt", '');
     [$said, $mails] = send_mail();
     same(['', 1, 'station@gmail.com', 'Worship Hour Radio <station@gmail.com>', 'ada@example.com', 'New episode: Oore-ọ̀fẹ́ <i>&'], [$said, count($mails), $mails[0]['by'], $mails[0]['from'], $mails[0]['to'], $mails[0]['subject']], 'a new episode, to those who confirmed, by Gmail when Resend refuses');
     same([true, true, false, 1], [strpos($mails[0]['text'], 'episodes/ore-ofe/') !== false, strpos($mails[0]['text'], 'Oore-ọ̀fẹ́ &lt;i&gt;&amp;') !== false, strpos($mails[0]['text'], '<i>&</h1>'), preg_match('~^List-Unsubscribe: <\S+api/waitlist\.php\?leave=' . $token[1] . '>\r\n.*?^List-Unsubscribe-Post: List-Unsubscribe=One-Click~ms', $mails[0]['head'])], 'its link, safe, and a way out');
+    same([1, 1, true, false], [preg_match('~<a href="[^"]*episodes/ore-ofe/"><img src="https://media\.example\.com/a\.jpg"~', $mails[0]['text']), preg_match('~<a href="https://instagram\.com/worship\?a=1&amp;b=2"[^>]*>Instagram</a>~', $mails[0]['text']), strpos($mails[0]['text'], 'max-height:0') !== false, strpos($mails[0]['text'], '>TikTok<')], 'like a link preview: the picture leads to it, and our social links below');
     same([], send_mail()[1], 'once');
 
     foreach (['a', 'b'] as $slug) {
@@ -308,6 +331,7 @@ try {
     same(1, preg_match('/^Gave up on an email. Lost: .*nobody here/s', send_mail()[0]), 'the owner hears about one that never arrives');
     unlink("$folder/refuse-address.txt");
     same(1, call('api/admin.php', null, $second)[1]['emails_lost'], 'and sees it in the overview');
+    same(true, strpos($ready()[3], 'nobody here') !== false, 'with the reason');
 
     [$said, $mails] = send_mail('owner@example.com');
     same([['resend', 'station@gmail.com'], 1], [array_column($mails, 'by'), preg_match('/^Resend: sent.*Gmail: sent/s', $said)], 'the test tries each one');
@@ -325,6 +349,90 @@ try {
         $status = $join(['email' => "many$i@example.com"]);
     }
     same(429, $status, 'joining in bulk is stopped');
+
+    // Events people can sign up for
+    forget_tries();
+    $db->exec("DELETE FROM subscribers; DELETE FROM emails; UPDATE messages SET told = 1; INSERT INTO subscribers (email, token, asked_at, confirmed_at) VALUES ('fan@example.com', REPEAT('f', 32), NOW(), NOW())");
+    [$status, $night] = $save('events', ['name' => 'Worship night', 'date' => '2030-01-04', 'text' => 'Come and sing.', 'place' => 'City Hall, Akure', 'signup' => true]);
+    $night = $night['id'];
+    [$said, $mails] = send_mail();
+    same(['', [['fan@example.com', 'You are invited: Worship night']]], [$said, array_map(fn($m) => [$m['to'], $m['subject']], $mails)], 'the waitlist hears about the event');
+    same([true, true], [strpos($mails[0]['text'], "events/?event=$night") !== false, strpos($mails[0]['text'], 'Friday 4 January 2030') !== false], 'with the day and the way in');
+    same([[], 1], [send_mail()[1], call("api/admin.php?list=events&id=$night", null, $second)[1]['announced']], 'once');
+    $guest = ['event' => $night, 'name' => 'Ẹniọlá', 'email' => 'Eni@Example.com', 'phone' => '0803 123 4567', 'people' => 3, 'coming' => true];
+    $sign = fn(array $change, array $headers = []) => call('api/event.php', $change + $guest, '', $headers)[0];
+    same([400, 400, 400, 400, 400, 400], [$sign(['name' => ' ']), $sign(['email' => 'x']), $sign(['people' => 0]), $sign(['people' => 21]), $sign(['people' => '3']), $sign(['leave_empty' => 'x'])], 'answers that are not right');
+    same([403, 405, 409, 409, 409], [$sign([], ['Sec-Fetch-Site: cross-site']), call('api/event.php')[0], $sign(['event' => 1]), $sign(['event' => 9999]), $sign(['event' => 'x'])], 'not from here, not open, not there');
+    same([200, 200, 200], [$sign([]), $sign(['email' => 'no@example.com', 'coming' => false, 'people' => 1]), $sign(['name' => 'Someone else', 'coming' => false])], 'signing up, and a second time');
+    $counts = fn() => array_intersect_key(call("api/admin.php?list=events&id=$night", null, $second)[1], ['coming' => 1, 'not_coming' => 1]);
+    same(['coming' => 3, 'not_coming' => 1], $counts(), 'the second time changes nothing');
+    [$said, $mails] = send_mail();
+    same(['eni@example.com', 'no@example.com', 'You are on the list: Worship night', 'You cannot come: Worship night'], array_merge(array_column(array_slice($mails, 0, 2), 'to'), array_column(array_slice($mails, 0, 2), 'subject')), 'each gets one email');
+    same([true, 'People answered about your event', true], [count($mails) > 2, $mails[2]['subject'], strpos($mails[2]['text'], 'Answers for events: 2') !== false], 'and the team hears');
+    preg_match('~events/\?me=([0-9a-f]{32})~', $mails[0]['text'], $mine);
+    $answer = fn(array $change) => call('api/event.php', $change + ['token' => $mine[1]]);
+    same([200, 'Ẹniọlá', 3, 1, false], [$answer([])[0], $answer([])[1]['name'], $answer([])[1]['people'], $answer([])[1]['coming'], isset($answer([])[1]['email'])], 'the link shows the answer');
+    same([404, 404, 400], [$answer(['token' => 'x'])[0], $answer(['token' => ['x']])[0], $answer(['coming' => true])[0]], 'bad links');
+    same([200, ['coming' => 0, 'not_coming' => 2]], [$answer(['coming' => false, 'people' => 3])[0], $counts()], 'changing it');
+    [$one] = $read('guests')['rows'];
+    same([false, 400, 401], [isset($one['token']), $save('guests', $guest)[0], call('api/admin.php?list=guests')[0]], 'the list is for the admin only');
+    same([400, 1], [$save("guests&id={$one['id']}", ['email' => 'x@example.com'])[0], $save("guests&id={$one['id']}", ['coming' => true])[1]['coming']], 'the admin can correct who comes');
+    $db->exec("UPDATE events SET date = '2020-01-01' WHERE id = $night");
+    same([409, 409], [$answer(['coming' => true, 'people' => 1])[0], $sign(['email' => 'late@example.com'])], 'over');
+    $save("events&id=$night", ['delete' => true]);
+    same([], $read('guests')['rows'], 'the list goes with the event');
+
+    // Email settings in the admin
+    file_put_contents($config, $lines);
+    $email = fn(?array $body = null) => call('api/email.php', $body, $second);
+    same([401, 401], [call('api/email.php')[0], call('api/email.php', ['gmail_user' => 'x@example.com'])[0]], 'not for strangers');
+    same([200, [], false], [$email()[0], $email()[1]['senders'], $email()[1]['has_resend_key']], 'nothing yet');
+    same(true, $email()[1]['ran'] !== null, 'the cron job was here');
+    same([400, 400, 400, 400, 400], [$email(['mail_from' => 'x'])[0], $email(['mail_from' => 'us@gmail.com'])[0], $email(['resend_key' => 'x'])[0], $email(['gmail_password' => 'my normal one'])[0], $email(['notify' => ['x']])[0]], 'wrong ones');
+    [$status, $set] = $email(['gmail_user' => 'us@gmail.com', 'gmail_password' => 'abcd efgh ijkl mnop', 'notify' => ['two@example.com']]);
+    same([200, ['Gmail'], ['two@example.com'], true], [$status, $set['senders'], $set['notify'], $set['has_gmail_password']], 'Gmail');
+    same(false, strpos(json_encode([$set, $email()]), 'abcdefgh'), 'the password never comes out');
+    [$status, $test] = $email(['test' => true]);
+    same([200, ['name' => 'Gmail', 'error' => '']], [$status, $test['tests'][0]], 'a test');
+    same(['us@gmail.com', 'us@gmail.com', true], [glob("$folder/mail-*.eml") ? ($mails = send_mail()[1])[0]['by'] : '', trim(strrchr($mails[0]['from'], '<'), '<>'), $mails[0]['to'] === $test['to']], 'reaches the admin');
+    file_put_contents("$folder/refuse-us@gmail.com.txt", '');
+    same(true, $email(['test' => true])[1]['tests'][0]['error'] !== '', 'a wrong password is said');
+    unlink("$folder/refuse-us@gmail.com.txt");
+    same(['Resend', 'Gmail'], $email(['mail_from' => 'hello@example.org', 'resend_key' => 're_abc12345'])[1]['senders'], 'both');
+    // Which one goes first
+    same([['Resend', 'Resend'], 400, 400], [[$email()[1]['quick_first'], $email()[1]['news_first']], $email(['news_first' => 'x'])[0], $email(['quick_first' => ['Gmail']])[0]], 'Resend, unless someone chooses');
+    same(['Resend', 'Gmail'], array_values(array_intersect_key($email(['news_first' => 'Gmail'])[1], ['quick_first' => 1, 'news_first' => 1])), 'news by Gmail');
+    $three = "INSERT INTO emails (kind, address, subject, body) VALUES ('news', 'n@example.com', 'n', 'x'), ('team', 't@example.com', 't', 'x'), ('confirm', 'c@example.com', 'c', 'x')";
+    $db->exec("DELETE FROM emails; INSERT INTO subscribers (email, token, asked_at, confirmed_at) VALUES ('n@example.com', REPEAT('n', 32), NOW(), NOW()); UPDATE messages SET told = 1; $three");
+    $mails = send_mail()[1];
+    same([['c', 'resend'], ['t', 'resend'], ['n', 'us@gmail.com']], array_map(fn($m) => [$m['subject'], $m['by']], $mails), 'confirmations, then the team, then the news, each by its own');
+    same([0, 1, 0], array_map(fn($m) => preg_match('/^X-Priority: 1/m', $m['head']), $mails), 'only the team mail is marked important');
+    file_put_contents("$folder/refuse-us@gmail.com.txt", '');
+    $db->exec("DELETE FROM emails; $three");
+    same(['resend', 'resend', 'resend'], array_column(send_mail()[1], 'by'), 'the other one still helps');
+    unlink("$folder/refuse-us@gmail.com.txt");
+    same(['Resend'], $email(['gmail_password' => ''])[1]['senders'], 'taking one out');
+
+    // The bell
+    $db->exec("INSERT INTO events (id, name, date, text, signup) VALUES (900, 'Vigil', '2030-01-01', 'x', 1); INSERT INTO guests (event_id, name, email, people, coming, token, signed_at, emailed_at) VALUES (900, 'Bọ́lá', 'b@example.com', 1, 0, REPEAT('b', 32), NOW() + INTERVAL 1 MINUTE, NOW())");
+    $bell = call('api/admin.php', null, $second)[1];
+    same(['kind' => 'not_coming', 'what' => 'Vigil', 'who' => 'Bọ́lá', 'about' => 900], array_diff_key($bell['recent'][0], ['at' => 1]), 'newest first');
+    $times = array_column($bell['recent'], 'at');
+    $sorted = $times;
+    rsort($sorted);
+    same([true, true, true, ['joined', 'message', 'not_coming']], [$bell['timer_ready'], count($times) <= 20, $times === $sorted, array_values(array_unique(array_filter(['joined', 'message', 'not_coming'], fn($k) => in_array($k, array_column($bell['recent'], 'kind'), true))))], 'the bell has all kinds, and knows the timer runs');
+    same(false, strpos(json_encode($bell), str_repeat('b', 32)), 'without secrets');
+    $db->exec('DELETE FROM events WHERE id = 900');
+
+    // Music for the breaks, and the podcast's own words
+    $track = ['name' => 'Morning', 'audio' => 'https://media.example.com/audio/m.mp3', 'bytes' => 5, 'seconds' => 90, 'licence' => 'https://pixabay.com/music/x'];
+    same([401, 400, 201], [call('api/admin.php?list=tracks')[0], $save('tracks', ['licence' => ''] + $track)[0], $save('tracks', $track)[0]], 'music needs its licence');
+    same([1, null], [count($read('tracks')['rows']), call('api/content.php')[1]['tracks'] ?? null], 'and is not on the site');
+    same(true, strpos(call('api/rss.php')[1], '<title>Worship Hour Radio</title>') !== false, 'the podcast has a name');
+    $save('site&id=1', ['podcast_name' => 'Ìjọsìn & more', 'podcast_about' => 'About <us>']);
+    $feed = simplexml_load_string(call('api/rss.php')[1]);
+    same(['Ìjọsìn & more', 'About <us>'], [(string) $feed->channel->title, (string) $feed->channel->description], 'or the one you give it');
+    unlink("$folder/email.json");
     $db->exec("DELETE FROM episodes WHERE slug LIKE 'two-%' OR slug = 'ore-ofe'");
     file_put_contents($config, $lines);
 
@@ -333,8 +441,27 @@ try {
     same('aeeed9bbccd4d02ee5c0109b86d86835f995330da4c265957d157751f604d404', substr(signed_url('GET', 'examplebucket.s3.amazonaws.com', '/test.txt', [], 'AKIAIOSFODNN7EXAMPLE', 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY', 'us-east-1', 86400, 1369353600), -64), 'signature');
     $file = ['type' => 'audio/mpeg', 'size' => 1000, 'name' => '../../My Sông (1).mp3'];
     $upload = fn(array $body) => call('api/upload.php', $body, $second);
-    same(503, $upload($file)[0], 'uploads before R2 is set up');
+    // On the hosting itself, in parts
+    [$status, $links] = $upload(['size' => 6] + $file);
+    same([200, "media/{$links['key']}", 1572864], [$status, $links['url'], $links['part']], 'without R2 it stays here');
+    $part = function (string $text, int $from, array $change = [], ?string $who = null) use (&$links, $port, &$second, $folder): int {
+        file_put_contents("$folder/part.txt", $text);
+        $request = curl_init("http://127.0.0.1:$port/api/upload.php");
+        curl_setopt_array($request, [CURLOPT_RETURNTRANSFER => true, CURLOPT_COOKIE => $who ?? $second, CURLOPT_POSTFIELDS => $change + ['key' => $links['key'], 'size' => 6, 'from' => $from, 'part' => new CURLFile("$folder/part.txt")]]);
+        curl_exec($request);
+        return curl_getinfo($request, CURLINFO_HTTP_CODE);
+    };
+    $kept = "$dist/{$links['url']}";
+    same([401, 400, 400, 400, 409], [$part('abc', 0, [], ''), $part('abc', 0, ['key' => '../api/x.php']), $part('abc', 0, ['key' => str_replace('.mp3', '.php', $links['key'])]), $part('abcdefg', 0), $part('def', 3)], 'parts that are not right');
+    same([200, 200, false], [$part('abc', 0), $part('abc', 0), is_file($kept)], 'the first part, twice, is not on the web yet');
+    same([200, 200, 409], [$part('def', 3), $part('def', 3), $part('abc', 0)], 'the last one');
+    same('abcdef', call($links['url'])[1], 'and there it is');
+    unlink($kept);
+    for ($empty = dirname($kept); $empty !== $dist && @rmdir($empty);) {
+        $empty = dirname($empty);
+    }
     file_put_contents($config, $lines . "r2_account = \"acc\"\nr2_key = \"k\"\nr2_secret = \"very-secret\"\nr2_bucket = \"media\"\nr2_public = \"https://media.example.com/\"\n");
+    same(true, call('api/admin.php', null, $second)[1]['uploads_ready'], 'the overview knows uploads work');
     [$status, $links] = $upload($file);
     same([200, 1, 1], [$status, preg_match('~^https://media\.example\.com/audio/\d{4}/\d\d/my-s-ng-1-[0-9a-f]{12}\.mp3$~', $links['url']), preg_match('~^https://acc\.r2\.cloudflarestorage\.com/media/audio/.*SignedHeaders=content-type%3Bhost~', $links['upload_url'])], 'upload address');
     same(false, strpos(json_encode($links), 'very-secret'), 'the secret stays here');
@@ -347,7 +474,7 @@ try {
     $backup = proc_open([PHP_BINARY, "$dist/api/backup.php"], [1 => ['pipe', 'w']], $pipes, null, $env);
     $said = stream_get_contents($pipes[1]);
     same([0, 'Saved'], [proc_close($backup), substr($said, 0, 5)], "backup: $said");
-    $tables = ['programmes', 'episodes', 'events', 'bible_plan', 'messages', 'testimonies', 'releases', 'site', 'words', 'admins', 'subscribers'];
+    $tables = ['programmes', 'episodes', 'events', 'bible_plan', 'messages', 'testimonies', 'releases', 'site', 'words', 'admins', 'subscribers', 'guests', 'tracks'];
     $all = fn() => array_map(fn($table) => $db->query("SELECT * FROM $table")->fetchAll(PDO::FETCH_ASSOC), $tables);
     $before = $all();
     $db->exec("DROP DATABASE $name; CREATE DATABASE $name; USE $name; SET time_zone = '+01:00'");

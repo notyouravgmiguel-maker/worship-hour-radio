@@ -35,7 +35,6 @@ export let platforms: { brand: Platform; url: string }[] = [
 
 export let episodes: Episode[] = [
   { slug: 'sample-journey', title: 'A minister tells the story behind the song', programme: 'The Journey', cover: 'journey', audio: 'sample.wav', date: '2026-12-22', seconds: 12, notes: ['A guest on The Journey talks about the song they are known for: where it came from, and what it cost to write.', 'This is a sample. The sound is only a test tone.'] },
-  { slug: 'sample-testimony', title: 'A listener shares what God has done', programme: 'Testimony Time', cover: 'testimony', audio: 'sample.wav', date: '2026-12-22', seconds: 12, notes: ['A listener tells, in their own words, what God has done for them.', 'This is a sample. The sound is only a test tone.'] },
   { slug: 'sample-prayer', title: 'Praying together for our families', programme: 'Prayer Time', cover: 'prayer', audio: 'sample.wav', date: '2026-12-22', seconds: 12, notes: ['A guided time of prayer for the home. Join in from wherever you are.', 'This is a sample. The sound is only a test tone.'] },
   { slug: 'sample-bible', title: 'Day 1: In the beginning', programme: 'Bible Reading', cover: 'bible', audio: 'sample.wav', date: '2026-12-22', seconds: 12, notes: ['The first reading in our plan to go through the whole Bible in a year: Genesis 1.', 'This is a sample. The sound is only a test tone.'] },
 ]
@@ -54,17 +53,8 @@ export let programmes: { name: string; line: string; photo: string; need: string
 
 export type Testimony = { name: string; source: string; text: string }
 
-// Told in the Bible (KJV). Add listeners' own words here, with their permission, as they come in:
-// { name: 'First name', source: 'Town', text: '...' }
-export let testimonies: Testimony[] = [
-  { name: 'The man born blind', source: 'John 9:25', text: 'One thing I know, that, whereas I was blind, now I see.' },
-  { name: 'David', source: 'Psalm 34:4', text: 'I sought the LORD, and he heard me, and delivered me from all my fears.' },
-  { name: 'Hannah', source: '1 Samuel 1:27', text: 'For this child I prayed; and the LORD hath given me my petition which I asked of him.' },
-  { name: 'The woman at the well', source: 'John 4:29', text: 'Come, see a man, which told me all things that ever I did: is not this the Christ?' },
-  { name: 'Paul', source: '2 Timothy 4:17', text: 'The Lord stood with me, and strengthened me.' },
-  { name: 'Mary', source: 'Luke 1:49', text: 'For he that is mighty hath done to me great things; and holy is his name.' },
-  { name: 'Jonah', source: 'Jonah 2:2', text: 'I cried by reason of mine affliction unto the LORD, and he heard me.' },
-]
+// Only real people, with their permission: they come from the admin. While there are none, the home page leaves this part out.
+export let testimonies: Testimony[] = []
 
 export type Event = {
   name: string
@@ -75,6 +65,10 @@ export type Event = {
   /** For your own events, e.g. 'City Hall, Akure, 4 pm' */
   place?: string
   link?: string
+  /** Only from the database */
+  id?: number
+  /** 1: people can say here that they come */
+  signup?: number
 }
 
 // Dates in the Christian year, soonest first. Put your own events in between.
@@ -102,6 +96,9 @@ export let contact = {
   whatsapp: '', // digits only with country code, e.g. 2348012345678
   email: '',
   whatsappChannel: '', // full link, e.g. https://whatsapp.com/channel/...
+  instagram: '',
+  facebook: '',
+  tiktok: '',
 }
 
 type Word = keyof typeof defaults
@@ -109,6 +106,9 @@ let saved: Partial<Record<string, string>> = {}
 
 /** A heading, text, photo or switch: what the database says, or the original in words.json where that is empty */
 export const words = (name: Word) => saved[name] || defaults[name][3]
+
+/** Before the website opens, visitors only see the waitlist. Only the database can say so: when it is down, the site stays open. */
+export const isOpen = () => saved['site.open'] !== 'off'
 
 const features: Record<string, Word> = {
   '/bible-plan/': 'feature.bible',

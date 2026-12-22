@@ -10,7 +10,7 @@ require __DIR__ . '/db.php';
 const ITUNES = 'http://www.itunes.com/dtds/podcast-1.0.dtd';
 
 guarded(function () {
-    $site = run('SELECT email, podcast_cover FROM site')->fetch();
+    $site = run('SELECT email, podcast_cover, podcast_name, podcast_about FROM site')->fetch();
     $episodes = run(
         "SELECT e.id, e.slug, e.title, e.notes, e.audio, e.bytes, e.seconds, e.published_at, COALESCE(NULLIF(e.cover, ''), p.cover) AS cover
          FROM episodes e JOIN programmes p ON p.id = e.programme_id
@@ -38,10 +38,10 @@ guarded(function () {
     $write = fn(string $name, string $text) => $xml->writeElement($name, preg_replace('/[^\P{C}\n\t]/u', '', $text));
 
     $tag('atom:link', ['href' => site_url() . 'api/rss.php', 'rel' => 'self', 'type' => 'application/rss+xml']);
-    $write('title', 'Worship Hour Radio');
+    $write('title', $site['podcast_name'] ?: 'Worship Hour Radio');
     $write('link', site_url());
     $write('language', 'en');
-    $write('description', 'Christian talk, testimonies, prayer and gospel music from Ondo State, Nigeria. To speak LIFE to the world.');
+    $write('description', $site['podcast_about'] ?: 'Christian talk, testimonies, prayer and gospel music from Ondo State, Nigeria. To speak LIFE to the world.');
     $write('itunes:author', 'Worship Hour Radio');
     $write('itunes:explicit', 'false');
     $write('itunes:type', 'episodic');
