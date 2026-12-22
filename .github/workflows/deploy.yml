@@ -36,16 +36,19 @@ jobs:
         working-directory: web
 
       - name: Publish dist/ and .cpanel.yml to deploy branch
+        env:
+          REMOTE: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+        # Add to the branch, never force-push it: cPanel can only pull commits that follow the one it has.
         run: |
-          rm -rf /tmp/cpanel-deploy
-          mkdir -p /tmp/cpanel-deploy/dist
-          cp -R web/dist/. /tmp/cpanel-deploy/dist/
+          git clone --branch deploy --single-branch "$REMOTE" /tmp/cpanel-deploy
+          rm -rf /tmp/cpanel-deploy/dist
+          cp -R web/dist /tmp/cpanel-deploy/dist
           cp .cpanel.yml /tmp/cpanel-deploy/.cpanel.yml
 
           cd /tmp/cpanel-deploy
-          git init -b deploy
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
+          git diff --cached --quiet && exit 0
           git commit -m "chore: build web/dist for cPanel (${GITHUB_SHA::7})"
-          git push --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" deploy
+          git push origin deploy
