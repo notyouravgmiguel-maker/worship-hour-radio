@@ -1,111 +1,69 @@
 # Worship Hour Radio — Build Checklist
 
-Track progress here as we build. Full architecture details live in [ROADMAP.md](./ROADMAP.md).
+Track progress here as we build and launch. Architecture notes live in [ROADMAP.md](./ROADMAP.md) and hosting steps live in [docs/DEPLOY.md](./docs/DEPLOY.md).
 
-**Stack:** React 19 + Vite + TypeScript + Tailwind v4 (cPanel `public_html/`) · PHP + MySQL API (WAMP → cPanel `public_html/api/`) · media on the hosting, with an optional copy in Backblaze B2
-
----
-
-## Done
-- [x] Project repo & initial roadmap (`README.md`, `ROADMAP.md`, `.gitignore`)
-- [x] React + Vite + TypeScript + Tailwind v4 scaffold (`web/`)
-- [x] Brand assets & Idanre hero imagery (`web/public/logo*.svg`, `favicon.svg`, `idanre-*.avif`)
-- [x] Landing page (`web/src/pages/Home.tsx`, hero, kinetic menu, outline footer, artwork)
-- [x] Persistent audio player UI (`web/src/components/Player.tsx`) wired to sample audio
-- [x] Launch MVP programs defined: **The Journey**, **Testimony Time**, **Prayer Time** (+ "Also on air" preview)
+**Stack:** React 19 + Vite + TypeScript + Tailwind v4 (cPanel `public_html/`) · PHP + MySQL API (`public_html/api/`) · Cloud storage copy (Backblaze B2 / Cloudflare R2)
 
 ---
 
-## Waiting for the owner
-Found by using the site as a stranger. The code is ready: each one shows as soon as it is filled in, in the admin.
+## Done (Code Built & Pushed)
 
-- [ ] **Contact details:** a WhatsApp number and an email. "Get in touch" has only forms until then. The email is public, and the podcast platforms send their codes to it.
-- [ ] **Who runs the station:** names, roles and photos, and a few lines on how it started. About names nobody until then.
-- [ ] **Real episodes with full notes:** search reads titles and notes, so write the words people look for ("healing", "marriage", the guest's name). Until then many searches find nothing.
-- [ ] **Talk shows, Gospel music, Moral stories:** they say "Coming soon". Their first episode turns that into a link. If one is not planned, turn it off (`active` = 0 in `programmes`).
-- [ ] **Real testimonies:** the examples from the Bible are gone. The section shows itself once there is one from a real person who said yes.
-- [ ] **Podcast cover:** square, 1400 to 3000 pixels.
+### Public Web App & PWA (`web/src/`, `web/public/`)
+- [x] Project repo, roadmap, and automated cPanel Git deploy pipeline (`.cpanel.yml`, `.github/workflows/deploy.yml`)
+- [x] React + Vite + TypeScript + Tailwind v4 app with relative asset paths (`base: './'`) for safe preview folder (`/wrship/`) and root domain
+- [x] Brand assets, Idanre hero imagery, dark/light theme toggle, kinetic menu, and outline footer
+- [x] App-like mobile & tablet views (`manifest.webmanifest`, `sw.js`, icons, install prompt)
+- [x] Full-screen Now Playing & persistent audio player
+- [x] Launch MVP programs defined: **The Journey**, **Testimony Time**, **Prayer Time** (+ preview of additional shows)
+- [x] Waitlist page & open/waitlist site mode toggle
+- [x] Push notifications support (`push.ts`) & streaming platform links
+- [x] Dynamic social share images (`share.jpg`, `share-waitlist.jpg`)
 
-**What the backend controls** (every value changed through `api/admin.php` and seen in the browser, 22 December 2026): programmes, episodes, events and who comes to them, testimonies, the Bible plan, email settings, platform links, contact details, story and people. Also, in the `words` table: every page's headings and texts, the opening photos and other pictures, and switches that hide pages and home sections. **Still in the code:** the logo, app icon and WhatsApp preview picture (`web/public`), form questions, and small labels such as "See all", "Play" and the dock's names. A new opening photo pans but has no 3-D depth. A starting text lives in both `database/seed.sql` and `web/src/words.json`; `npm test` checks that they match.
+### Installable Admin App (`web/admin/`)
+- [x] Installable as its own standalone PWA on phone/tablet/desktop
+- [x] Clear mobile & tablet admin UI (`Shell.tsx`, `Today.tsx`, `Login.tsx`)
+- [x] Episode studio, editor & uploader with MP3/audio mixer (`Studio.tsx`, `Edit.tsx`, `mix.ts`, `mp3.ts`) and auto-retry for stalled uploads
+- [x] Team accounts manager (`Team.tsx`)
+- [x] Guests, Messages, and Waitlist email composer — write to anyone or the whole waitlist (`Guests.tsx`, `Messages.tsx`, `Email.tsx`, `Write.tsx`)
+- [x] Editable site copy (`Words.tsx`), Podcast RSS settings (`Podcast.tsx`), and Open/Waitlist toggle (`Open.tsx`)
 
-**On phones it works as an app** (22 December 2026): a dock with a More page in place of the menu and footer, an install button, and it opens offline with what was last loaded (`web/public/sw.js`; audio needs a connection). Checked in desktop Edge; still to check on a real Android phone and iPhone. The admin installs as an app of its own, WH Admin, with a gold icon (`web/public/admin/`).
-
-Fixed from the same test: the first screen says what the site is, each hero button plays what its headline promises, "Listen now" plays, "What do you need to hear today?" comes right after the hero, searches with no result offer episodes, and the player offers the next episode.
+### PHP Backend API & Database (`web/public/api/`, `database/`)
+- [x] Database schema, seed, and update SQL (`database/schema.sql`, `seed.sql`, `update-2026-12-22.sql`)
+- [x] Auth & session endpoints (`auth.php`, `session.php`, `device.php`, `team.php`)
+- [x] Content, episodes, events & Bible plan endpoints (`content.php`, `admin.php`, `event.php`, `plan.php`, `waitlist.php`)
+- [x] Upload & cloud storage copy (`upload.php`, `r2.php` — Backblaze B2 / S3-compatible storage; uploads don't block on background copy)
+- [x] Dynamic Podcast RSS feed (`rss.php`)
+- [x] Own mailbox / SMTP email sender (`mail.php`, `send-mail.php`, `email.php`)
+- [x] Push notifications endpoint (`push.php`) and database backup script (`backup.php`)
+- [x] Clear error messages for missing PHP `pdo_mysql` extension and database issues
+- [x] Test suite (`web/test/api.test.php`, `lib.test.mjs`, `mix.test.mjs`, `smtp.php`, `storage.php`)
 
 ---
 
-## Phase 1: Database & read API (done)
-- [x] PHP runs on 7.4 and 8.2 alike
-- [x] `database/schema.sql` (13 tables) and `database/seed.sql`
-- [x] `web/public/api/` ships with the site: `db.php` (settings kept outside `public_html`) and `content.php`
-- [x] The site reads episodes, programmes and events from it, with built-in samples when it fails
-- [ ] Create the database on cPanel (docs/DEPLOY.md)
-- [x] The 365 Bible readings and `api/plan.php`
-- [x] The `/bible-plan` page
+## Left To Do Before Public Launch
 
-## Phase 2: Auth & Core REST API
-- [x] Admin login, logout and session check, using a secure cookie (`admins` table)
-- [x] Public content (one address: `api/content.php`)
-- [x] `api/admin.php`: programmes, episodes, events, testimonies, permissions, Bible plan, messages, site details
-- [x] Forms save to the database, or to a file when it is down
+### 1. Live cPanel Setup & Verification
+- [ ] Confirm `database/schema.sql`, `seed.sql`, and `update-2026-12-22.sql` are imported in cPanel MySQL
+- [ ] Confirm PHP version on cPanel has `pdo_mysql` enabled and connects cleanly
+- [ ] Verify live cloud storage credentials (Backblaze B2 / Cloudflare R2) and CORS rules
+- [ ] Verify live SMTP / mailbox settings by sending a test email from `/admin`
+- [ ] Schedule weekly cPanel cron job for `backup.php`
+- [ ] Switch `.cpanel.yml` `DEPLOYPATH` from `$HOME/public_html/wrship/` to `$HOME/public_html/` (back up any existing `index.html` first) when ready to go live
 
-## Phase 3: Uploads & Dynamic RSS Feed
-- [x] Uploads to the hosting itself, without Cloudflare (`media/`, sent in parts)
-- [ ] Backblaze: keep the bucket private, make a new key, add its lines to `worship-hour.env` (docs/DEPLOY.md)
-- [ ] Only if the hosting gets full: a second, public bucket for the recordings
-- [x] Uploads in parts, copied to Backblaze B2 or R2 when set up (`api/r2.php`, `api/upload.php`)
-- [x] Podcast feed (`api/rss.php`)
-- [ ] Square podcast cover, 1400 to 3000 pixels
+### 2. Real Content & Branding
+- [ ] Replace sample episodes and `sample.wav` with real recorded episodes
+- [ ] Upload square podcast cover art (`1400×1400` to `3000×3000` px)
+- [ ] Add real WhatsApp number and ministry email address in settings/contact
+- [ ] Finalize Artist Permission & Release Form for *The Journey* (worldwide digital & sync rights)
 
-## Phase 4: Connect Frontend to Live API & Add Listener Pages
-- [x] Read episodes, programmes and events from the API
-- [x] Pages: episodes with search and programme filters, single episode, events, about, three forms
-- [x] Playback speed, picking up where you stopped, full-screen player
-- [ ] Download link and volume in the player
-- [ ] Replace placeholder `contact.whatsapp` and `contact.email` with real ministry contact details
-- [ ] Add real cover art & first recorded episodes (replace `sample.wav`)
+### 3. Live End-to-End Smoke Test
+- [ ] Run automated tests in `web/test/`
+- [ ] Upload a real audio episode from `/admin` on a phone and verify playback on phone, tablet, and desktop
+- [ ] Test push notifications and waitlist signup + email blast
+- [ ] Validate live `/api/rss.xml` feed
+- [ ] Share an episode link on WhatsApp/Facebook to confirm preview title, description, and image
 
-## Phase 5: Admin Dashboard (`/admin/`, code in `web/admin/`)
-- [x] Sign-in page; typed text stays when a sign-in runs out
-- [x] Episodes: add, publish now or on a day, edit, delete, search
-- [x] Upload with progress; reads size and length by itself; cuts covers square
-- [x] Programmes: turn on and off, change, reorder
-- [x] Song permissions, events, testimonies, Bible plan, waitlist, messages
-- [x] Change every text, picture and on/off switch of the site
-- [x] Email settings: Gmail, Resend, who is told, a test, and whether the cron job runs
-- [x] Who is coming to an event and who is not
-- [x] Sound editor: takes off silence, cuts, and plays music in the breaks; makes the MP3 on the tablet itself
-- [x] Music library with the licence of each track (`tracks` table)
-- [x] Podcast page: is it ready, the address, each app, and why an episode is not in the feed
-- [x] Bell (messages, event answers, new people on the waitlist, email problems) and search through everything (Ctrl+K)
-- [ ] Add real music for the breaks, with its licence
-- [ ] Try it with a real recording from the tablet (Dolby On, as M4A). Edit an hour-long one too: it needs about 1 GB of memory
-- [ ] Try it on a real phone
-
-## Phase 6: Sharing, Backups & Legal Template
-- [x] Episode pages with title and picture for WhatsApp (`episodes/page.php`)
-- [ ] Artist Permission & Release Form template (`docs/artist-release-form.md`)
-- [x] Waitlist (`/waitlist`, `api/waitlist.php`): its own poster page, confirm by email, leave with one press
-- [x] The website is open from the start, and the waitlist is a separate page. "Close it" in the admin hides the website behind the waitlist
-- [x] Event sign-ups (`/events?event=ID`, `api/event.php`), with a link in the email to change the answer
-- [x] Testimonies only from real people who agreed to be on the website
-- [x] Emails through PHPMailer, Resend and Gmail, you choose which goes first for quick emails and for news: new episodes and events to the waitlist, event answers, new messages to the team (`api/mail.php`, `api/send-mail.php`)
-- [x] Emails with a picture that leads to the page, and the social links
-- [x] Your own mailbox (any SMTP server) as a third way to send, set up in the admin
-- [x] Write an email to anyone, or to the whole waitlist, and see what was sent (`admin/Write.tsx`, `api/email.php`)
-- [x] Reminder email the day before an event, once, to who is coming
-- [x] Notifications on phones and computers: news for listeners, messages for the team
-- [x] Add and take off other admins (**Team**), each with a link to choose a password
-- [x] Waitlist switch on the Waitlist page, brand colours, a message at the top, and the order of the home page
-- [x] WAV, FLAC, OGG, OPUS, AAC and WEBM become an MP3 in the browser when they are uploaded
-- [ ] Try notifications on a real phone, once the site is live
-- [ ] Resend domain and key, Gmail app password, and the every-minute cron job (docs/DEPLOY.md, "Setting up email")
-- [x] Backup script (`api/backup.php`)
-- [ ] Add its cron job on cPanel
-
-## Phase 7: Deploy & Distribute
-- [x] Preview deploys from GitHub to `/wrship/`
-- [ ] On cPanel: import the SQL, make `worship-hour.env`, enable AutoSSL, add the backup cron job
-- [ ] Move to the final domain (`SITE_URL` and `DEPLOYPATH`, see docs/DEPLOY.md)
-- [ ] Submit `https://yourdomain.com/api/rss.php` to Spotify, Apple Podcasts, Amazon Music and YouTube
-- [ ] Put the four show links in the `site` table
+### 4. Distribution (After Launch)
+- [ ] Submit live RSS feed to **Spotify for Podcasters**, **Apple Podcasts Connect**, and **Amazon Music**
+- [ ] Set up YouTube workflow (manual upload or n8n/Make until API audit verification)
+- [ ] Decide what to do with `origin/feature/newsletter` (currently only a raw HTML form inside `README.md`)
