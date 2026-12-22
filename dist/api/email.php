@@ -7,6 +7,7 @@
  *                     smtp_host, smtp_port, smtp_user, smtp_password, notify. '' removes one.
  *                     And which to try first: quick_first, news_first, each Resend, Gmail or Mailbox
  *   POST {"test": true}   send a test to the admin who asks
+ *   POST {"write": {to, everyone, subject, body}}   an email to the addresses in to, or to everyone on the waitlist
  */
 declare(strict_types=1);
 
@@ -26,7 +27,58 @@ function state(): array
         'quick_first' => $s['quick_first'], 'news_first' => $s['news_first'],
         'ran' => $ran ? time() - $ran : null, // seconds since the cron job was here
         'command' => '/usr/local/bin/php ' . str_replace('\\', '/', __DIR__) . '/send-mail.php',
+        'waitlist' => (int) run('SELECT COUNT(*) FROM subscribers WHERE confirmed_at IS NOT NULL')->fetchColumn(),
+        'lately' => lately(),
     ];
+}
+
+/** The newest emails. One that went to many people in the same minute is one line */
+function lately(): array
+{
+    $rows = run("SELECT kind, subject, MIN(address) AS address, COUNT(*) AS count, SUM(sent_at IS NOT NULL) AS sent, SUM(sent_at IS NULL AND tries >= " . TRIES . ") AS lost, MAX(IF(sent_at IS NULL, error, '')) AS error, MAX(created_at) AS at
+        FROM emails GROUP BY kind, subject, DATE_FORMAT(created_at, '%Y%m%d%H%i') ORDER BY MAX(id) DESC LIMIT 15")->fetchAll();
+    return array_map(fn($row) => array_map('intval', array_intersect_key($row, ['count' => 1, 'sent' => 1, 'lost' => 1])) + $row, $rows);
+}
+
+/** Puts it in the line. The cron job sends it, each person their own */
+function write_email(array $mail): int
+{
+    $text = fn(string $field, int $max) => is_string($mail[$field] ?? null) && iconv_strlen($mail[$field], 'UTF-8') <= $max ? trim($mail[$field]) : '';
+    $subject = preg_replace('/\s+/u', ' ', $text('subject', 150));
+    $body = $text('body', 10000);
+    if ($subject === '' || $body === '') {
+        answer(400, ['error' => 'Write what it is about, and your message.']);
+    }
+    if (!senders()) {
+        answer(400, ['error' => 'First choose who sends your emails, under Email settings.']);
+    }
+    $everyone = ($mail['everyone'] ?? false) === true;
+    $to = [];
+    foreach ($everyone ? [] : (is_array($mail['to'] ?? null) ? $mail['to'] : []) as $address) {
+        if (!is_string($address) || !filter_var($address, FILTER_VALIDATE_EMAIL) || strlen($address) > 190) {
+            answer(400, ['error' => 'This email address does not look right: ' . (is_string($address) ? substr(preg_replace('/[^ -~]+/', '?', $address), 0, 100) : '?')]);
+        }
+        $to[strtolower($address)] = $address;
+    }
+    if (!$everyone && (!$to || count($to) > 50)) {
+        answer(400, ['error' => $to ? 'Write to 50 people at most at a time.' : 'Who is it for? Fill in an email address.']);
+    }
+    if (too_many('email write', 30, 3600)) {
+        answer(429, ['error' => 'That is a lot of emails. Please try again in an hour, or your mail service may block you.']);
+    }
+    if ($everyone) {
+        $count = run("INSERT INTO emails (kind, address, subject, body) SELECT 'news', email, ?, ? FROM subscribers WHERE confirmed_at IS NOT NULL", [$subject, $body])->rowCount();
+        if ($count === 0) {
+            answer(400, ['error' => 'Nobody is on the waitlist yet.']);
+        }
+        return $count;
+    }
+    db()->beginTransaction(); // all or nobody
+    foreach ($to as $address) {
+        queue_email('confirm', $address, $subject, $body);
+    }
+    db()->commit();
+    return count($to);
 }
 
 guarded(function () {
@@ -42,6 +94,10 @@ guarded(function () {
     }
     $body = sent();
     umask(0077);
+
+    if (is_array($body['write'] ?? null)) {
+        answer(200, ['count' => write_email($body['write'])]);
+    }
 
     if (($body['test'] ?? null) === true) {
         if (too_many('email test', 10, 3600)) {
