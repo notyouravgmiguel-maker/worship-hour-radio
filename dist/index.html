@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Worship Hour Radio</title>
+    <meta name="description" content="Christian talk, testimonies, prayer and gospel music from Ondo State, Nigeria. Listen any time." />
+    <meta name="theme-color" content="#0c1424" />
+    <script>
+      // Runs before the page is drawn, so dark mode never flashes white first
+      let theme
+      try { theme = localStorage.getItem('theme') } catch {}
+      document.documentElement.dataset.theme = theme ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+    </script>
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <script type="module" crossorigin src="./assets/index-BRDMlt8O.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CyA9cHk5.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>
