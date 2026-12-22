@@ -71,6 +71,9 @@ function trouble(Throwable $e): string
 {
     // What is wrong with the setup, without any names or passwords: anyone can see this
     $code = (string) $e->getCode();
+    if (!extension_loaded('pdo_mysql')) {
+        return 'PHP on this hosting cannot use the database. In cPanel, open Select PHP Version, then Extensions, and tick pdo_mysql.';
+    }
     if (!is_file(getenv('WORSHIP_CONFIG') ?: home() . '/worship-hour.env') && $e instanceof PDOException) {
         return 'The file worship-hour.env is not in the home folder yet.';
     }
@@ -78,6 +81,7 @@ function trouble(Throwable $e): string
         return 'There is a mistake in the file worship-hour.env.';
     }
     $known = [
+        '1698' => 'The database user or password in worship-hour.env is not right.',
         '1045' => 'The database user or password in worship-hour.env is not right.',
         '1044' => 'The database user may not use this database yet. Add the user to it in cPanel, with All Privileges.',
         '1049' => 'There is no database with the name in worship-hour.env.',
@@ -85,7 +89,10 @@ function trouble(Throwable $e): string
         '42S02' => 'The database is empty. Import schema.sql and then seed.sql.',
         '42S22' => 'The database is older than the site. Import update-2026-12-22.sql.',
     ];
-    return $e instanceof PDOException && isset($known[$code]) ? $known[$code] : 'This is not available right now.';
+    if ($e instanceof PDOException) {
+        return $known[$code] ?? "The database has a problem, number $code.";
+    }
+    return 'This is not available right now.';
 }
 
 function guarded(callable $script): void
