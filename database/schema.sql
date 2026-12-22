@@ -27,6 +27,7 @@ CREATE TABLE episodes (
   links        JSON         NULL COMMENT 'Its page on a platform, e.g. {"spotify": "https://..."}',
   published    TINYINT(1)   NOT NULL DEFAULT 0,
   published_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Nigerian time. In the future, it waits until then',
+  announced    TINYINT(1)   NOT NULL DEFAULT 0 COMMENT 'The waitlist got its email. Set to 1 before publishing to send none',
   KEY latest (published, published_at),
   CONSTRAINT episode_programme FOREIGN KEY (programme_id) REFERENCES programmes (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -62,6 +63,7 @@ CREATE TABLE messages (
   on_air      VARCHAR(800) NOT NULL DEFAULT '' COMMENT 'May we share it on air?',
   message     TEXT         NOT NULL,
   handled     TINYINT(1)   NOT NULL DEFAULT 0,
+  told        TINYINT(1)   NOT NULL DEFAULT 0 COMMENT 'The team got an email about it',
   KEY inbox (handled, received_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -110,6 +112,33 @@ CREATE TABLE words (
   label VARCHAR(100)  NOT NULL,
   kind  ENUM('text', 'photo', 'switch') NOT NULL,
   value VARCHAR(1000) NOT NULL DEFAULT '' COMMENT 'A switch is on or off. Empty: back to the original'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- The waitlist. Whoever leaves is deleted.
+CREATE TABLE subscribers (
+  id           INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  email        VARCHAR(190) NOT NULL UNIQUE,
+  token        CHAR(32)     CHARACTER SET ascii NOT NULL UNIQUE COMMENT 'In the links to confirm and to leave',
+  asked_at     DATETIME     NOT NULL,
+  confirmed_at DATETIME     NULL COMMENT 'Empty: has not pressed the button in the first email, and gets nothing else'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Emails to send, and those of the last 30 days
+CREATE TABLE emails (
+  id         INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  kind       ENUM('confirm', 'team', 'news') NOT NULL COMMENT 'Sent in this order',
+  address    VARCHAR(190) NOT NULL,
+  subject    VARCHAR(255) NOT NULL,
+  body       TEXT         NOT NULL,
+  link       VARCHAR(500) NOT NULL DEFAULT '',
+  button     VARCHAR(50)  NOT NULL DEFAULT '',
+  created_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  try_at     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  tries      TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  sent_at    DATETIME     NULL,
+  sent_by    VARCHAR(20)  NOT NULL DEFAULT '',
+  error      VARCHAR(500) NOT NULL DEFAULT '',
+  KEY waiting (sent_at, kind, id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE admins (

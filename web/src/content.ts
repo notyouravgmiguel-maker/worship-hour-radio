@@ -116,6 +116,7 @@ const features: Record<string, Word> = {
   '/testimony/': 'feature.testimony',
   '/prayer/': 'feature.prayer',
   '/journey/': 'feature.journey',
+  '/waitlist/': 'feature.waitlist',
   '/#listen': 'show.listen',
   '/#programmes': 'show.programmes',
   '/#contact': 'show.contact',

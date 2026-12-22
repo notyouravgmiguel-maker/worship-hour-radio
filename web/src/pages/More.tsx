@@ -1,4 +1,4 @@
-import { ChevronRight, CirclePlay, Download, HandHeart, Info, Mail, Mic, Moon, PenLine } from 'lucide-react'
+import { Bell, ChevronRight, CirclePlay, Download, HandHeart, Info, Mail, Mic, Moon, PenLine } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { BrandLogo, brandName } from '../components/BrandLogo'
@@ -54,11 +54,12 @@ export function More() {
       {!installed() && !prompt && apple && (
         <p className="mt-6 rounded-2xl bg-amber p-4 text-ink"><strong className="block text-lg">Put it on your home screen</strong>In Safari, tap the Share button, then “Add to Home Screen”.</p>
       )}
-      {['/testimony/', '/prayer/', '/journey/'].some(linked) && (
+      {['/testimony/', '/prayer/', '/journey/', '/waitlist/'].some(linked) && (
       <Group title="Take part">
         {linked('/testimony/') && <Row to="/testimony/" icon={<PenLine size={24} />} label={words('testimony.title')} />}
         {linked('/prayer/') && <Row to="/prayer/" icon={<HandHeart size={24} />} label={words('prayer.title')} />}
         {linked('/journey/') && <Row to="/journey/" icon={<Mic size={24} />} label={words('journey.title')} />}
+        {linked('/waitlist/') && <Row to="/waitlist/" icon={<Bell size={24} />} label={words('waitlist.title')} />}
       </Group>
       )}
       {listen.live && (

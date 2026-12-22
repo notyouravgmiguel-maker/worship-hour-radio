@@ -13,7 +13,7 @@ const tabs = [
 ].filter(({ to }) => linked(to))
 const last = tabs.length - 1
 // Reached from More, so it stays lit there
-const inMore = ['/about', '/testimony', '/prayer', '/journey']
+const inMore = ['/about', '/testimony', '/prayer', '/journey', '/waitlist']
 
 /** Which tab a page belongs to, or -1 */
 export const tabOf = (pathname: string) =>

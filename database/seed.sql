@@ -52,6 +52,7 @@ INSERT INTO words (name, page, label, kind, value) VALUES
   ('feature.testimony', 'Features', 'Testimony form', 'switch', 'on'),
   ('feature.prayer', 'Features', 'Prayer form', 'switch', 'on'),
   ('feature.journey', 'Features', 'The Journey form', 'switch', 'on'),
+  ('feature.waitlist', 'Features', 'Waitlist page and form', 'switch', 'on'),
   ('show.listen', 'Features', 'Home: what do you need to hear', 'switch', 'on'),
   ('show.episodes', 'Features', 'Home: latest episodes', 'switch', 'on'),
   ('show.platforms', 'Features', 'Home: streaming platforms', 'switch', 'on'),
@@ -119,7 +120,12 @@ INSERT INTO words (name, page, label, kind, value) VALUES
   ('journey.intro', 'The Journey form', 'Text', 'text', 'For gospel song ministers in Ondo State. Tell us who you are and which song has a story.'),
   ('journey.button', 'The Journey form', 'Button', 'text', 'Send my details'),
   ('journey.thanks', 'The Journey form', 'Heading after sending', 'text', 'Thank you, we have your details'),
-  ('journey.after', 'The Journey form', 'Text after sending', 'text', 'We will use the contact you gave us to reply.');
+  ('journey.after', 'The Journey form', 'Text after sending', 'text', 'We will use the contact you gave us to reply.'),
+  ('waitlist.title', 'Waitlist', 'Heading, also the name in menus', 'text', 'Join the waitlist'),
+  ('waitlist.intro', 'Waitlist', 'Text', 'text', 'Be the first to know when a new episode comes out. We only write when there is something to hear, and you can leave at any time.'),
+  ('waitlist.button', 'Waitlist', 'Button', 'text', 'Tell me first'),
+  ('waitlist.thanks', 'Waitlist', 'Heading after joining', 'text', 'Check your email'),
+  ('waitlist.after', 'Waitlist', 'Text after joining', 'text', 'We are sending you an email. Press the button in it to finish. It can take a few minutes, and it may be in your spam folder.');
 
 -- The whole Bible in order, three or four chapters a day
 INSERT INTO bible_plan (id, reading) VALUES

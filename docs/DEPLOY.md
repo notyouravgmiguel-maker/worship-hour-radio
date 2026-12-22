@@ -69,6 +69,39 @@ Until this is done the site shows its built-in samples, so nothing breaks.
    r2_backup_bucket = "worshiphr-backups"
    ```
 
+## Setting up email
+
+The site sends three kinds of email: "please confirm" to people who join the waitlist, "new episode" to those who confirmed, and "action needed" to the team when a form comes in. Use Resend, Gmail, or both. With both, Gmail takes over when Resend is down or over its limit (100 emails a day and 3,000 a month on the free plan).
+
+1. **Resend** (needs your own domain): make an account at resend.com, add your domain under **Domains**, and copy the DNS records it shows into **cPanel → Zone Editor**. When the domain says *Verified*, create an **API key** with *Sending access* only.
+2. **Gmail:** use an account made for the station, not a personal one: people see its address. Turn on **2-Step Verification**, then create an **app password** at myaccount.google.com/apppasswords. A normal password does not work. Gmail stops at roughly 500 emails a day.
+3. Add these lines to `worship-hour.env`. Leave out the ones you do not use:
+
+   ```ini
+   mail_from = "hello@yourdomain.com"
+   resend_key = "re_..."
+   gmail_user = "yourstation@gmail.com"
+   gmail_password = "the 16-letter app password"
+   ```
+4. Test it from **cPanel → Terminal**, or once as a cron job (use your account name). It tries each one and says what went wrong:
+
+   ```
+   /usr/local/bin/php /home/account/public_html/wrship/api/send-mail.php you@example.com
+   ```
+
+   If Resend cannot connect, your host may block port 465. Add `resend_port = "2465"`. If Gmail cannot connect, ask the host to allow outgoing mail to smtp.gmail.com.
+5. In **cPanel → Cron Jobs**, add this every minute (or every five, if your host does not allow it). Nothing is sent without it:
+
+   ```
+   /usr/local/bin/php /home/account/public_html/wrship/api/send-mail.php
+   ```
+
+- **Who is the team?** Every admin account. For others, put their addresses in `worship-hour-forms/notify.txt` in your home folder, one on each line.
+- **A new episode is announced within a minute or so of coming out**, and that cannot be undone. To publish without an email, set `announced` to 1 in the `episodes` table first. The samples are never announced.
+- Emails that did not go out are tried again for about five days. The reason is in the `emails` table, under `error`.
+- Resend does not tell the site when an address bounces. Look at its dashboard now and then, and delete those addresses from `subscribers`.
+- Never put these keys in the GitHub repository. If one gets out, delete it at Resend or Google and make a new one.
+
 ## Weekly backup
 
 In **cPanel → Cron Jobs**, add this once a week (use your account name):
@@ -104,7 +137,7 @@ C:\wamp\bin\php\php8.2.0\php.exe test/api.test.php
 The three forms (testimony, prayer, The Journey) go into the `messages` table. Until the admin pages are built, read them in **cPanel → phpMyAdmin**.
 
 - When the database is down or not set up yet, messages go into `testimony.csv`, `prayer.csv` or `journey.csv` in `worship-hour-forms/` instead, in your cPanel home folder. Look there once after setting up the database: older messages are not moved.
-- For an email each time something arrives, create `notify.txt` in that folder with only your email address in it. The email says that something came, not what it says.
+- The team gets an email when something arrives (see **Setting up email**), at most one every 15 minutes. It says that something came, not what it says. Without Resend or Gmail, the server itself writes to the addresses in `notify.txt`, which often lands in spam.
 - People write private things here. Delete what you no longer need.
 
 ## Good to know

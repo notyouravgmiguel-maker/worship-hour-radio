@@ -45,6 +45,7 @@ function pages(site: string): Plugin {
         ['testimony', 'Share your testimony', 'Tell us what God has done for you.'],
         ['prayer', 'Ask for prayer', 'Tell us what you would like prayer for.'],
         ['journey', 'Be on The Journey', 'For gospel song ministers in Ondo State: tell us the story behind your song.'],
+        ['waitlist', 'Join the waitlist', 'Be the first to know when a new episode comes out.'],
       ]) {
         this.emitFile({ type: 'asset', fileName: `${path}/index.html`, source: page(`${path}/`, `${title} | Worship Hour Radio`, description, 'share.jpg', 'summary_large_image') })
       }

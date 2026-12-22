@@ -11,7 +11,7 @@ mkdir($folder);
 $config = "$folder/worship-hour.env";
 $lines = "name = \"$name\"\nsetup_code = \"a-long-setup-code-1\"\n";
 file_put_contents($config, $lines);
-$env = ['WORSHIP_CONFIG' => $config, 'WORSHIP_DATA_DIR' => $folder, 'WORSHIP_BACKUP_DIR' => "$folder/backups"] + getenv();
+$env = ['WORSHIP_CONFIG' => $config, 'WORSHIP_DATA_DIR' => $folder, 'WORSHIP_BACKUP_DIR' => "$folder/backups", 'WORSHIP_SMTP' => '127.0.0.1:' . ($port + 100)] + getenv();
 $dist = dirname(__DIR__) . '/dist';
 $db = new PDO('mysql:host=127.0.0.1;charset=utf8mb4', 'root', '', [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
 $count = 0;
@@ -57,10 +57,36 @@ function forget_tries(): void
     @unlink("$folder/recent.json");
 }
 
-$server = null;
+/** Runs send-mail.php as the cron job does. Returns what it said and the new emails, decoded. */
+function send_mail(string $test = ''): array
+{
+    global $folder, $dist, $env;
+    $job = proc_open(array_merge([PHP_BINARY, "$dist/api/send-mail.php"], $test === '' ? [] : [$test]), [1 => ['pipe', 'w'], 2 => ['file', "$folder/log.txt", 'a']], $pipes, null, $env);
+    $said = stream_get_contents($pipes[1]);
+    proc_close($job);
+    $mails = [];
+    $files = glob("$folder/mail-*.eml");
+    natsort($files);
+    foreach ($files as $file) {
+        $raw = file_get_contents($file);
+        unlink($file);
+        [$head] = explode("\r\n\r\n", $raw, 2);
+        $all = iconv_mime_decode_headers($head, 0, 'UTF-8');
+        $mails[] = ['by' => $all['X-User'], 'to' => $all['To'], 'from' => $all['From'], 'subject' => $all['Subject'], 'head' => $head, 'text' => readable($raw)];
+    }
+    return [$said, $mails];
+}
+function readable(string $raw): string
+{
+    preg_match_all('/Content-Transfer-Encoding: (\S+)\r\n\r\n(.*?)\r\n\r\n(?=--)/s', $raw, $parts, PREG_SET_ORDER);
+    return implode("\n", array_map(fn($p) => $p[1] === 'base64' ? base64_decode($p[2]) : ($p[1] === 'quoted-printable' ? quoted_printable_decode($p[2]) : $p[2]), $parts));
+}
+
+$server = $post = null;
 try {
     $db->exec("DROP DATABASE IF EXISTS $name");
     $server = proc_open([PHP_BINARY, '-S', "127.0.0.1:$port", '-t', $dist], [1 => ['file', "$folder/out.log", 'a'], 2 => ['file', "$folder/log.txt", 'a']], $pipes, null, $env);
+    $post = proc_open([PHP_BINARY, __DIR__ . '/smtp.php', (string) ($port + 100), $folder], [1 => ['file', "$folder/out.log", 'a'], 2 => ['file', "$folder/log.txt", 'a']], $pipes);
     for ($i = 0; $i < 50 && !@fsockopen('127.0.0.1', $port); $i++) {
         usleep(100000);
     }
@@ -96,8 +122,8 @@ try {
     }
     same(401, call('api/admin.php?list=episodes&id=1', ['delete' => true])[0], 'a stranger deleting');
     same(401, call('api/upload.php', ['type' => 'audio/mpeg', 'size' => 1])[0], 'a stranger uploading');
-    same(404, call('api/backup.php')[0], 'backup from the web');
-    foreach (['db', 'auth', 'r2'] as $script) {
+    same([404, 404], [call('api/backup.php')[0], call('api/send-mail.php')[0]], 'cron jobs from the web');
+    foreach (['db', 'auth', 'r2', 'mail', 'phpmailer/PHPMailer', 'phpmailer/SMTP'] as $script) {
         same('', call("api/$script.php")[1], "$script.php alone says nothing");
     }
 
@@ -237,6 +263,71 @@ try {
     }
     same(429, call('forms/submit.php', ['form' => 'prayer', 'message' => 'x'])[0], 'the 21st in an hour');
 
+    // Waitlist and emails
+    forget_tries();
+    $join = fn(array $body, array $headers = []) => call('api/waitlist.php', $body, '', $headers)[0];
+    same([200, 200, 200], [$join(['email' => ' Ada@Example.com ']), $join(['email' => 'ada@example.com']), $join(['email' => 'bola@example.com'])], 'joining');
+    same([400, 400, 400, 403, 405], [$join(['email' => 'x']), $join(['email' => ['x']]), $join(['email' => 'bot@example.com', 'leave_empty' => 'x']), $join(['email' => 'c@example.com'], ['Sec-Fetch-Site: cross-site']), call('api/waitlist.php')[0]], 'not joining');
+    same(['', []], send_mail(), 'quiet before a sender is set up');
+    $with = $lines . "mail_from = \"hello@example.org\"\nresend_key = \"re_123\"\ngmail_user = \"station@gmail.com\"\ngmail_password = \"abcd efgh\"\n";
+    file_put_contents($config, $with);
+    file_put_contents("$folder/notify.txt", "helper@example.com\nnot an address\nME@example.com\n");
+    $save("episodes&id=$id", ['announced' => true]);
+    [$said, $mails] = send_mail();
+    same(['', ['ada@example.com', 'bola@example.com', 'me@example.com', 'helper@example.com']], [$said, array_column($mails, 'to')], 'one confirmation each, then the team');
+    same(['resend', 'Worship Hour Radio <hello@example.org>', 'Please confirm your email', true], [$mails[0]['by'], $mails[0]['from'], $mails[0]['subject'], strpos($mails[0]['head'], 'Reply-To: hi@example.com') !== false], 'from Resend');
+    same([1, false], [preg_match('/Prayer requests: \d+.*People for The Journey: 1/s', $mails[2]['text']), strpos($mails[2]['text'], 'Ẹniọlá')], 'the team hears that something came, not what');
+    same([0, 0], [preg_match('/^List-Unsubscribe/m', $mails[0]['head']), count(send_mail()[1])], 'and nothing twice');
+    preg_match('~waitlist/\?confirm=([0-9a-f]{32})"~', $mails[0]['text'], $token);
+    same([404, 404, 200, 200], [$join(['confirm' => 'x']), $join(['confirm' => ['x']]), $join(['confirm' => $token[1]]), $join(['confirm' => $token[1]])], 'confirming');
+    same([1, 0], [call('api/admin.php', null, $second)[1]['subscribers'], call('api/admin.php', null, $second)[1]['emails_waiting']], 'overview counts them');
+    same([false, 400], [array_key_exists('token', $read('subscribers')['rows'][0]), $save('subscribers', ['email' => 'x@example.com'])[0]], 'the admin sees who, and cannot add anyone');
+
+    $fresh = $save('episodes', ['slug' => 'ore-ofe', 'title' => "Oore-ọ̀fẹ́ <i>&", 'published' => true, 'published_at' => '2026-01-01 08:00'] + $new)[1];
+    file_put_contents("$folder/refuse-resend.txt", '');
+    [$said, $mails] = send_mail();
+    same(['', 1, 'station@gmail.com', 'Worship Hour Radio <station@gmail.com>', 'ada@example.com', 'New episode: Oore-ọ̀fẹ́ <i>&'], [$said, count($mails), $mails[0]['by'], $mails[0]['from'], $mails[0]['to'], $mails[0]['subject']], 'a new episode, to those who confirmed, by Gmail when Resend refuses');
+    same([true, true, false, 1], [strpos($mails[0]['text'], 'episodes/ore-ofe/') !== false, strpos($mails[0]['text'], 'Oore-ọ̀fẹ́ &lt;i&gt;&amp;') !== false, strpos($mails[0]['text'], '<i>&</h1>'), preg_match('~^List-Unsubscribe: <\S+api/waitlist\.php\?leave=' . $token[1] . '>\r\n.*?^List-Unsubscribe-Post: List-Unsubscribe=One-Click~ms', $mails[0]['head'])], 'its link, safe, and a way out');
+    same([], send_mail()[1], 'once');
+
+    foreach (['a', 'b'] as $slug) {
+        $save('episodes', ['slug' => "two-$slug", 'published' => true, 'published_at' => '2026-01-02 08:00'] + $new);
+    }
+    file_put_contents("$folder/refuse-station@gmail.com.txt", '');
+    [$said, $mails] = send_mail();
+    $waits = $db->query("SELECT tries, error, try_at > NOW() + INTERVAL 50 MINUTE AS later FROM emails WHERE sent_at IS NULL")->fetchAll(PDO::FETCH_ASSOC);
+    same(['', 0, 1, 1, 1], [$said, count($mails), count($waits), (int) $waits[0]['tries'], (int) $waits[0]['later']], 'both refuse: it waits an hour');
+    same([true, true, false], [strpos($waits[0]['error'], 'Resend:') === 0, strpos($waits[0]['error'], '| Gmail:') > 0, strpos($waits[0]['error'], 're_123')], 'with the reason, without the key');
+    unlink("$folder/refuse-resend.txt");
+    unlink("$folder/refuse-station@gmail.com.txt");
+    $db->exec('UPDATE emails SET try_at = NOW()');
+    same(['2 new episodes to hear'], array_column(send_mail()[1], 'subject'), 'then it goes out: one email for two episodes');
+
+    file_put_contents("$folder/refuse-address.txt", '');
+    $db->exec("INSERT INTO emails (kind, address, subject, body, tries) VALUES ('team', 'gone@example.com', 'Lost', 'x', 7)");
+    same(1, preg_match('/^Gave up on an email. Lost: .*nobody here/s', send_mail()[0]), 'the owner hears about one that never arrives');
+    unlink("$folder/refuse-address.txt");
+    same(1, call('api/admin.php', null, $second)[1]['emails_lost'], 'and sees it in the overview');
+
+    [$said, $mails] = send_mail('owner@example.com');
+    same([['resend', 'station@gmail.com'], 1], [array_column($mails, 'by'), preg_match('/^Resend: sent.*Gmail: sent/s', $said)], 'the test tries each one');
+
+    $db->exec("UPDATE subscribers SET asked_at = '2020-01-01' WHERE confirmed_at IS NOT NULL");
+    same(200, $join(['email' => 'ada@example.com']), 'joining again looks the same');
+    same(['You are already on the list'], array_column(send_mail()[1], 'subject'), 'only the owner of the address learns it');
+    $db->exec("INSERT INTO emails (kind, address, subject, body) VALUES ('news', 'ada@example.com', 'x', 'x')");
+    same(200, call("api/waitlist.php?leave=$token[1]", ['form' => 1, 'List-Unsubscribe' => 'One-Click'])[0], 'the unsubscribe button in Gmail');
+    same([[], 0, 200], [send_mail()[1], (int) $db->query("SELECT COUNT(*) FROM subscribers WHERE email = 'ada@example.com'")->fetchColumn(), $join(['leave' => $token[1]])], 'gone, and even a waiting email stays here');
+    $db->exec("UPDATE subscribers SET asked_at = '2020-01-01'; UPDATE emails SET sent_at = '2020-01-01' WHERE address = 'bola@example.com'");
+    send_mail();
+    same('0', (string) $db->query('SELECT COUNT(*) FROM subscribers')->fetchColumn(), 'whoever never confirmed is forgotten');
+    for ($i = 0, $status = 0; $i < 25 && $status !== 429; $i++) {
+        $status = $join(['email' => "many$i@example.com"]);
+    }
+    same(429, $status, 'joining in bulk is stopped');
+    $db->exec("DELETE FROM episodes WHERE slug LIKE 'two-%' OR slug = 'ore-ofe'");
+    file_put_contents($config, $lines);
+
     // Uploads. The first check is the worked example in Amazon's documentation of this signature.
     require dirname(__DIR__) . '/public/api/r2.php';
     same('aeeed9bbccd4d02ee5c0109b86d86835f995330da4c265957d157751f604d404', substr(signed_url('GET', 'examplebucket.s3.amazonaws.com', '/test.txt', [], 'AKIAIOSFODNN7EXAMPLE', 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY', 'us-east-1', 86400, 1369353600), -64), 'signature');
@@ -256,7 +347,7 @@ try {
     $backup = proc_open([PHP_BINARY, "$dist/api/backup.php"], [1 => ['pipe', 'w']], $pipes, null, $env);
     $said = stream_get_contents($pipes[1]);
     same([0, 'Saved'], [proc_close($backup), substr($said, 0, 5)], "backup: $said");
-    $tables = ['programmes', 'episodes', 'events', 'bible_plan', 'messages', 'testimonies', 'releases', 'site', 'words', 'admins'];
+    $tables = ['programmes', 'episodes', 'events', 'bible_plan', 'messages', 'testimonies', 'releases', 'site', 'words', 'admins', 'subscribers'];
     $all = fn() => array_map(fn($table) => $db->query("SELECT * FROM $table")->fetchAll(PDO::FETCH_ASSOC), $tables);
     $before = $all();
     $db->exec("DROP DATABASE $name; CREATE DATABASE $name; USE $name; SET time_zone = '+01:00'");
@@ -276,9 +367,9 @@ try {
     echo 'PHP ' . PHP_VERSION . " FAILED after $count checks: {$e->getMessage()}\n" . implode('', array_slice(preg_grep('/Worship|PHP /', file("$folder/log.txt") ?: []), -4));
     $failed = true;
 } finally {
-    if ($server) {
-        proc_terminate($server);
-        proc_close($server);
+    foreach (array_filter([$server, $post]) as $started) {
+        proc_terminate($started);
+        proc_close($started);
     }
     $db->exec("DROP DATABASE IF EXISTS $name");
     array_map('unlink', array_merge(glob("$folder/backups/*"), glob("$folder/*.*")));

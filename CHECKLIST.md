@@ -35,7 +35,7 @@ Fixed from the same test: the first screen says what the site is, each hero butt
 
 ## Phase 1: Database & read API (done)
 - [x] PHP runs on 7.4 and 8.2 alike
-- [x] `database/schema.sql` (10 tables) and `database/seed.sql`
+- [x] `database/schema.sql` (13 tables) and `database/seed.sql`
 - [x] `web/public/api/` ships with the site: `db.php` (settings kept outside `public_html`) and `content.php`
 - [x] The site reads episodes, programmes and events from it, with built-in samples when it fails
 - [ ] Create the database on cPanel (docs/DEPLOY.md)
@@ -74,6 +74,9 @@ Fixed from the same test: the first screen says what the site is, each hero butt
 ## Phase 6: Sharing, Backups & Legal Template
 - [x] Episode pages with title and picture for WhatsApp (`episodes/page.php`)
 - [ ] Artist Permission & Release Form template (`docs/artist-release-form.md`)
+- [x] Waitlist (`/waitlist`, `api/waitlist.php`): confirm by email, leave with one press
+- [x] Emails through PHPMailer, Resend first and then Gmail: new episodes to the waitlist, new messages to the team (`api/mail.php`, `api/send-mail.php`)
+- [ ] Resend domain and key, Gmail app password, and the every-minute cron job (docs/DEPLOY.md, "Setting up email")
 - [x] Backup script (`api/backup.php`)
 - [ ] Add its cron job on cPanel
 

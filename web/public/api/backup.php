@@ -23,8 +23,8 @@ try {
     $db->exec('START TRANSACTION WITH CONSISTENT SNAPSHOT'); // one moment in time for all tables
     foreach (run('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN) as $table) {
         $sql .= "\nDROP TABLE IF EXISTS `$table`;\n" . run("SHOW CREATE TABLE `$table`")->fetch(PDO::FETCH_NUM)[1] . ";\n";
-        if ($table === 'sessions') {
-            continue; // everyone signs in again after a restore
+        if (in_array($table, ['sessions', 'emails'], true)) {
+            continue; // after a restore everyone signs in again, and no old email goes out twice
         }
         foreach (run("SELECT * FROM `$table`") as $row) {
             $values = array_map(fn($value) => $value === null ? 'NULL' : $db->quote((string) $value), $row);

@@ -16,6 +16,7 @@ import { FormPage } from './pages/FormPage'
 import { Home } from './pages/Home'
 import { More } from './pages/More'
 import { NotFound } from './pages/NotFound'
+import { Waitlist } from './pages/Waitlist'
 
 export type PlayerControls = { playingSlug?: string; toggle: (episode: Episode) => void }
 
@@ -111,6 +112,7 @@ const router = createBrowserRouter(
         linked('/testimony/') && { path: '/testimony', element: <FormPage key="testimony" kind="testimony" /> },
         linked('/prayer/') && { path: '/prayer', element: <FormPage key="prayer" kind="prayer" /> },
         linked('/journey/') && { path: '/journey', element: <FormPage key="journey" kind="journey" /> },
+        linked('/waitlist/') && { path: '/waitlist', element: <Waitlist /> },
         { path: '*', element: <NotFound /> },
       ].filter((route) => route !== false),
     },

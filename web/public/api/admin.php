@@ -21,7 +21,7 @@ const LISTS = [
     'episodes' => ['order' => 'published_at DESC, id DESC', 'fields' => [
         'programme_id' => ['number', 0, true], 'slug' => ['slug', 100, true], 'title' => ['text', 200, true], 'notes' => ['text', 16000, true], 'transcript' => ['text', 500000],
         'cover' => ['file', 500], 'audio' => ['file', 500, true], 'bytes' => ['number'], 'seconds' => ['number', 0, true], 'links' => ['links'],
-        'published' => ['yes_no'], 'published_at' => ['time'],
+        'published' => ['yes_no'], 'published_at' => ['time'], 'announced' => ['yes_no'],
     ]],
     'events' => ['order' => 'date, id', 'fields' => [
         'name' => ['text', 150, true], 'date' => ['day', 0, true], 'text' => ['text', 500, true], 'verse' => ['text', 100], 'place' => ['text', 200], 'link' => ['url', 500],
@@ -38,6 +38,8 @@ const LISTS = [
     'words' => ['order' => 'id', 'fixed' => true, 'fields' => ['value' => ['text', 1000]]],
     // Written by visitors: the admin can tick them off and delete them, not rewrite them
     'messages' => ['order' => 'handled, id DESC', 'no_adding' => true, 'fields' => ['handled' => ['yes_no']]],
+    // Can be removed, not added: only the owner of an address can put it on the list
+    'subscribers' => ['order' => 'id DESC', 'no_adding' => true, 'fields' => []],
     'site' => ['order' => 'id', 'fixed' => true, 'fields' => [
         'spotify' => ['url', 500], 'applepodcasts' => ['url', 500], 'amazonmusic' => ['url', 500], 'youtube' => ['url', 500],
         'whatsapp' => ['digits', 15], 'whatsapp_channel' => ['url', 500], 'email' => ['email', 254], 'podcast_cover' => ['file', 500], 'story' => ['text', 16000], 'people' => ['people'],
@@ -133,6 +135,7 @@ function rows(string $list, ?int $id = null): array
 {
     $rows = run("SELECT * FROM `$list`" . ($id === null ? ' ORDER BY ' . LISTS[$list]['order'] : ' WHERE id = ?'), $id === null ? [] : [$id])->fetchAll();
     foreach ($rows as &$row) {
+        unset($row['token']);
         foreach (['links', 'people'] as $field) {
             if (isset($row[$field])) {
                 $row[$field] = json_decode($row[$field]);
@@ -183,6 +186,9 @@ guarded(function () {
                 (SELECT COUNT(*) FROM episodes WHERE published = 0) AS drafts,
                 (SELECT COUNT(*) FROM programmes WHERE active = 1) AS programmes,
                 (SELECT COUNT(*) FROM messages WHERE handled = 0) AS new_messages,
+                (SELECT COUNT(*) FROM subscribers WHERE confirmed_at IS NOT NULL) AS subscribers,
+                (SELECT COUNT(*) FROM emails WHERE sent_at IS NULL AND tries < 8) AS emails_waiting,
+                (SELECT COUNT(*) FROM emails WHERE sent_at IS NULL AND tries >= 8) AS emails_lost,
                 (SELECT CAST(COALESCE(SUM(bytes), 0) AS UNSIGNED) FROM episodes) AS audio_bytes"
         )->fetch());
     }

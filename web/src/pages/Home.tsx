@@ -7,6 +7,7 @@ import { PassageHero } from '@/components/ui/passage-hero'
 import { usePlayer } from '../App'
 import { BrandLogo, brandName } from '../components/BrandLogo'
 import { EpisodeGrid } from '../components/EpisodeGrid'
+import { WaitlistForm } from '../components/WaitlistForm'
 import { PlayButton } from '../components/PlayButton'
 import { contact, episodes, events, linked, platforms, programmes, testimonies, words } from '../content'
 import { asset, hasSamples, listenOn, upcoming } from '../lib'
@@ -214,6 +215,20 @@ export function Home() {
                 </p>
               </details>
             ))}
+          </div>
+        </section>
+        )}
+
+        {linked('/waitlist/') && (
+        <section aria-labelledby="waitlist" className="px-3 pt-3 sm:px-5 sm:pt-5 md:pb-24">
+          <div className="rounded-3xl bg-amber py-6 text-ink sm:py-16">
+            <div className="wrap grid grid-cols-1 gap-4 md:grid-cols-2 md:items-center md:gap-12">
+              <div>
+                <h2 id="waitlist" className="text-2xl leading-[1.05] sm:text-5xl">{words('waitlist.title')}</h2>
+                <p className="mt-2 max-w-md text-pretty sm:mt-4 sm:text-lg">{words('waitlist.intro')}</p>
+              </div>
+              <WaitlistForm />
+            </div>
           </div>
         </section>
         )}
