@@ -64,7 +64,17 @@ const send = (form: FormData, onProgress: (bytes: number) => void) =>
   new Promise<{ url?: string; copy?: 'later' | 'first' | null }>((done, fail) => {
     const request = new XMLHttpRequest()
     request.open('POST', asset('api/upload.php'))
-    request.upload.onprogress = (e) => onProgress(e.loaded)
+    // A frozen connection would wait for ever. A minute without any movement: stop, and upload() sends this part again
+    let quiet = 0
+    const moving = () => {
+      clearTimeout(quiet)
+      quiet = window.setTimeout(() => request.abort(), 60000)
+    }
+    request.onloadend = () => clearTimeout(quiet)
+    request.upload.onprogress = (e) => {
+      moving()
+      onProgress(e.loaded)
+    }
     request.onload = () => {
       let answer
       try {
@@ -73,9 +83,9 @@ const send = (form: FormData, onProgress: (bytes: number) => void) =>
       if (request.status === 200 && answer) done(answer)
       else fail(new Error(answer?.error ?? 'The hosting did not take the file. Please try again.'))
     }
-    request.timeout = 300000 // a part is 1.5 MB. A frozen connection would wait for ever
-    request.ontimeout = () => fail(new Error('Your internet is too slow for this file right now. Please try again.'))
+    request.onabort = () => fail(new Error('Your internet keeps stopping. Please try again on a better connection.'))
     request.onerror = () => fail(new Error('The upload stopped. Check your internet and try again.'))
+    moving()
     request.send(form)
   })
 
