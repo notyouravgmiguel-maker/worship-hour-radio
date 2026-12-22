@@ -95,14 +95,20 @@ try {
     // No database yet
     foreach (['content', 'plan', 'rss', 'admin', 'session'] as $script) {
         [$status, $body] = call("api/$script.php", null, 'worship_hour=x');
-        same([503, ['error' => 'This is not available right now.']], [$status, $body], "$script without a database: no details");
+        same([503, ['error' => 'There is no database with the name in worship-hour.env.']], [$status, $body], "$script without a database: what to do, no names");
     }
+    file_put_contents($config, "user = \"nobody_here\"\npassword = \"wrong\"\n" . $lines);
+    same(['error' => 'The database user or password in worship-hour.env is not right.'], call('api/content.php')[1], 'wrong password');
+    file_put_contents($config, "this is ( not right\n");
+    same(['error' => 'There is a mistake in the file worship-hour.env.'], call('api/content.php')[1], 'a file with a mistake');
+    file_put_contents($config, $lines);
     same(200, call('episodes/page.php?slug=sample-journey')[0], 'episode page without a database');
     $prayer = ['form' => 'prayer', 'message' => '=cmd', 'name' => 'Ayọ̀'];
     same(200, call('forms/submit.php', $prayer)[0], 'form without a database');
     same(true, strpos(file_get_contents("$folder/prayer.csv"), "Ayọ̀") > 0 && strpos(file_get_contents("$folder/prayer.csv"), "'=cmd") > 0, 'is kept in a file');
 
     $db->exec("CREATE DATABASE $name; USE $name; SET time_zone = '+01:00'");
+    same(['error' => 'The database is empty. Import schema.sql and then seed.sql.'], call('api/content.php')[1], 'nothing imported');
     foreach (['schema', 'seed'] as $file) {
         load(file_get_contents(dirname(__DIR__, 2) . "/database/$file.sql"));
     }

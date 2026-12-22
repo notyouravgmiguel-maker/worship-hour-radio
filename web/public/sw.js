@@ -1,6 +1,6 @@
 // Lets the app open without a connection, with the pages and episode list from the last visit. Audio is never kept.
 // shortcut: files of older versions stay in the cache, raise the number in CACHE to clear them.
-const CACHE = 'worship-hour-1'
+const CACHE = 'worship-hour-2'
 const HOME = self.registration.scope
 
 /** Every page starts from the same HTML, so the home page stands in for all of them */
@@ -15,7 +15,9 @@ async function fresh(request) {
   const cache = await caches.open(CACHE)
   try {
     const answer = await fetch(request)
-    if (answer.status === 200) await cache.put(request, answer.clone()).catch(() => {}) // full storage must not break the page
+    // A page in place of a script means the site was being updated. Kept, it would leave the app blank for good
+    const wrong = request.url.includes('/assets/') && answer.headers.get('Content-Type')?.includes('text/html')
+    if (answer.status === 200 && !wrong) await cache.put(request, answer.clone()).catch(() => {}) // full storage must not break the page
     return answer
   } catch (error) {
     const kept = await cache.match(request)
