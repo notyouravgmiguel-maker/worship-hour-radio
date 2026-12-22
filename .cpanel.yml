@@ -5,5 +5,7 @@ deployment:
     # When ready to go live, change this to: $HOME/public_html/
     - export DEPLOYPATH=$HOME/public_html/wrship/
     - /bin/mkdir -p "$DEPLOYPATH"
+    # The code first, so nobody gets a page whose code is not there yet
+    - /bin/cp -R dist/assets "$DEPLOYPATH"
     # The dot takes .htaccess along, which * leaves behind
     - /bin/cp -R dist/. "$DEPLOYPATH"
