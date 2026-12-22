@@ -5,11 +5,12 @@
  * If the database is down, or not set up yet, it goes into a CSV file in worship-hour-forms/ in the account's
  * home folder instead. That is outside public_html, so nobody can open it from the web.
  *
- * To get an email when something arrives, put your address in worship-hour-forms/notify.txt.
+ * send-mail.php then emails the team. Without a mail account in worship-hour.env, or when the message is in a file,
+ * the server itself writes to the addresses in worship-hour-forms/notify.txt.
  */
 declare(strict_types=1);
 
-require __DIR__ . '/../api/db.php';
+require __DIR__ . '/../api/mail.php';
 umask(0077);
 
 // Field => is it required?
@@ -95,9 +96,12 @@ if (!$saved) {
     finish(500, 'It did not send, because of a problem on our side.');
 }
 
-$to = trim((string) @file_get_contents("$dir/notify.txt"));
-if (filter_var($to, FILTER_VALIDATE_EMAIL)) {
-    // Says only that something came: what people write stays off email
-    @mail($to, "Worship Hour Radio: new $form form", "Open $where to read it.");
+if ($where !== "the site's admin" || !senders()) {
+    foreach (preg_split('/\s+/', (string) @file_get_contents("$dir/notify.txt")) as $to) {
+        if (filter_var($to, FILTER_VALIDATE_EMAIL)) {
+            // Says only that something came: what people write stays off email
+            @mail($to, "Worship Hour Radio: new $form form", "Open $where to read it.");
+        }
+    }
 }
 finish(200);
