@@ -2,6 +2,7 @@ import { useInView } from 'framer-motion'
 import { ChevronDown, Mail, Pause, Play } from 'lucide-react'
 import { useRef, type ReactNode } from 'react'
 import { BrandLogo, brandName, type Brand } from '../components/BrandLogo'
+import { ThemeToggle } from '../components/ThemeToggle'
 import { KineticMenu } from '@/components/ui/kinetic-menu'
 import { OutlineFooter } from '@/components/ui/outline-footer'
 import { PassageHero } from '@/components/ui/passage-hero'
@@ -34,8 +35,9 @@ function Header({ solid }: { solid: boolean }) {
         <a href="#top" className="min-w-0">
           <img src="/logo.svg" alt="Worship Hour Radio, home" width={1008} height={298} className="h-auto w-37 sm:w-40" />
         </a>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center sm:gap-2">
           <a href="#episodes" className="pill hidden bg-white text-ink hover:bg-amber sm:inline-flex">Listen now</a>
+          <ThemeToggle />
           <KineticMenu
             items={nav}
             footer={<img src="/logo-full.svg" alt="Worship Hour Radio, radio to speak life to the world" width={1008} height={363} className="h-20 w-auto" />}
@@ -66,7 +68,7 @@ function ContactLink({ href, icon, label, value }: { href: string; icon: ReactNo
       </span>
     </>
   )
-  return <a href={href} className="flex items-center gap-4 rounded-2xl bg-white p-4 hover:shadow-md">{inner}</a>
+  return <a href={href} className="flex items-center gap-4 rounded-2xl bg-card p-4 hover:shadow-md">{inner}</a>
 }
 
 export function Home({ playingSlug, onToggle }: Props) {
@@ -126,7 +128,7 @@ export function Home({ playingSlug, onToggle }: Props) {
               <p className="mt-5 text-lg text-pretty text-slate">
                 Worship Hour Radio is Christian radio you play when it suits you: on the way to work, in the kitchen, or before you sleep.
               </p>
-              <a href="#programmes" className="pill mt-7 bg-ink text-white hover:bg-ink/85">See the programmes</a>
+              <a href="#programmes" className="pill mt-7 bg-fg text-page hover:bg-fg/85">See the programmes</a>
             </div>
             <div className="grid aspect-[5/6] w-full place-items-center rounded-3xl bg-ink p-8 md:row-span-2 lg:row-span-1">
               <img src="/megaphone.webp" alt="" width={546} height={642} loading="lazy" className="h-auto w-full max-w-sm" />
@@ -199,20 +201,20 @@ export function Home({ playingSlug, onToggle }: Props) {
             <h2 className="text-4xl leading-[1.05] sm:text-5xl">Get in touch</h2>
             <p className="mt-5 max-w-md text-lg text-pretty text-slate">Send a testimony, ask for prayer, or tell us what you would like to hear.</p>
             <p className="mt-4 max-w-md text-lg text-pretty text-slate">
-              <strong className="font-semibold text-ink">Do you minister in song in Ondo State?</strong> We would love to hear your story, and your music, on The Journey.
+              <strong className="font-semibold text-fg">Do you minister in song in Ondo State?</strong> We would love to hear your story, and your music, on The Journey.
             </p>
           </div>
           <div className="grid grid-cols-1 gap-3 rounded-3xl bg-tint p-3">
             {!contact.whatsapp && !contact.email && (
-              <p className="rounded-2xl bg-white p-6 text-lg text-pretty">Our WhatsApp number and email address will be here soon.</p>
+              <p className="rounded-2xl bg-card p-6 text-lg text-pretty">Our WhatsApp number and email address will be here soon.</p>
             )}
             {contact.whatsapp && <ContactLink href={`https://wa.me/${contact.whatsapp}`} icon={<BrandLogo brand="whatsapp" className="size-10" />} label="WhatsApp" value={`+${contact.whatsapp}`} />}
             {contact.email && <ContactLink href={`mailto:${contact.email}`} icon={<Mail size={34} strokeWidth={1.75} aria-hidden />} label="Email" value={contact.email} />}
           </div>
         </section>
 
-        <div className="bg-linear-to-b from-white from-50% to-ink to-50% px-3 sm:px-5">
-          <section id="listen" className="mx-auto max-w-[90rem] rounded-3xl bg-amber py-14 sm:py-20">
+        <div className="bg-linear-to-b from-page from-50% to-ink to-50% px-3 sm:px-5">
+          <section id="listen" className="mx-auto max-w-[90rem] rounded-3xl bg-amber py-14 text-ink sm:py-20">
             <div className="wrap grid grid-cols-1 gap-10 lg:grid-cols-2 lg:items-center lg:gap-16">
               <div>
                 <h2 className="text-5xl leading-none font-extrabold sm:text-6xl lg:text-7xl">What do you need to hear today?</h2>

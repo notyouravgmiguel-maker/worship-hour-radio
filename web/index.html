@@ -6,6 +6,12 @@
     <title>Worship Hour Radio</title>
     <meta name="description" content="Christian talk, testimonies, prayer and gospel music from Ondo State, Nigeria. Listen any time." />
     <meta name="theme-color" content="#0c1424" />
+    <script>
+      // Runs before the page is drawn, so dark mode never flashes white first
+      let theme
+      try { theme = localStorage.getItem('theme') } catch {}
+      document.documentElement.dataset.theme = theme ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+    </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   </head>
   <body>
