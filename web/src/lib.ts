@@ -1,4 +1,4 @@
-import type { Episode } from './content'
+import type { Episode, Event } from './content'
 
 /** Address of a file in public/, wherever the site is hosted. */
 export const asset = (path: string) => import.meta.env.BASE_URL + path
@@ -10,6 +10,17 @@ export function clock(seconds: number) {
   const ss = String(s % 60).padStart(2, '0')
   return s >= 3600 ? `${Math.floor(s / 3600)}:${String(mm).padStart(2, '0')}:${ss}` : `${mm}:${ss}`
 }
+
+// Dates are written as plain days, so they are read and shown in UTC: no time zone can move them
+const day = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' })
+
+/** "14 min • Dec 22, 2026" */
+export const episodeInfo = ({ seconds, date }: Episode) =>
+  `${seconds < 60 ? `${seconds} sec` : `${Math.round(seconds / 60)} min`} • ${day.format(new Date(date))}`
+
+/** Today's and later events, soonest first. today is YYYY-MM-DD. */
+export const upcoming = (events: Event[], today = new Date().toLocaleDateString('en-CA')) =>
+  events.filter((e) => e.date >= today).sort((a, b) => a.date.localeCompare(b.date))
 
 // Accents are ignored, so "oluwa" finds "Olúwa"
 const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()

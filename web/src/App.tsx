@@ -6,8 +6,11 @@ import { Header } from './components/Header'
 import { Player, savePosition } from './components/Player'
 import type { Episode } from './content'
 import { asset } from './lib'
+import { About } from './pages/About'
 import { EpisodePage } from './pages/EpisodePage'
 import { Episodes } from './pages/Episodes'
+import { Events } from './pages/Events'
+import { FormPage } from './pages/FormPage'
 import { Home } from './pages/Home'
 import { NotFound } from './pages/NotFound'
 
@@ -86,6 +89,11 @@ const router = createBrowserRouter(
         { path: '/', element: <Home /> },
         { path: '/episodes', element: <Episodes /> },
         { path: '/episodes/:slug', element: <EpisodePage /> },
+        { path: '/events', element: <Events /> },
+        { path: '/about', element: <About /> },
+        { path: '/testimony', element: <FormPage key="testimony" kind="testimony" /> },
+        { path: '/prayer', element: <FormPage key="prayer" kind="prayer" /> },
+        { path: '/journey', element: <FormPage key="journey" kind="journey" /> },
         { path: '*', element: <NotFound /> },
       ],
     },

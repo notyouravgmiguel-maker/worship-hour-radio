@@ -3,29 +3,41 @@
 @theme {
   --font-sans: 'Figtree Variable', system-ui, sans-serif;
   --font-display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
-  /* Brand colours: the same in both modes */
+  /* Dark surfaces (header, player, footer), and text on yellow */
   --color-ink: #0c1424;
   --color-amber: #f4b613;
-  /* These change in dark mode */
   --color-page: #ffffff;
   --color-card: #ffffff;
   --color-fg: #0c1424;
   --color-slate: #4c5870;
   --color-tint: #eef3fb;
   --color-line: #d5deec;
+
+  --animate-marquee: marquee 60s linear infinite;
+  @keyframes marquee {
+    to {
+      transform: translateX(-100%);
+    }
+  }
 }
 
 :root {
   color-scheme: light;
+  --focus: #d97706;
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --color-page: #080d18;
-  --color-card: #1b2740;
-  --color-fg: #f3f6fc;
-  --color-slate: #a9b5cb;
-  --color-tint: #111b2e;
-  --color-line: #2a3856;
+  --focus: var(--color-amber);
+  /* Sandy yellow on ebony clay */
+  --door-letter: var(--color-ink); /* white is lost on this yellow */
+  --color-ink: #1d232d;
+  --color-amber: #ffef4d;
+  --color-page: #2a323f;
+  --color-card: #3a4455;
+  --color-fg: #f8f9fb;
+  --color-slate: #c5ccd8;
+  --color-tint: #323b4a;
+  --color-line: #4c586c;
 }
 
 /* Height of the audio player while it is open, so the hero can stay clear of it */
@@ -54,7 +66,7 @@
     @apply font-display font-bold tracking-tight text-balance;
   }
   :focus-visible {
-    outline: 3px solid #d97706;
+    outline: 3px solid var(--focus);
     outline-offset: 3px;
   }
 }
@@ -117,6 +129,10 @@
       margin-top: -0.25rem;
     }
   }
+}
+
+@utility field {
+  @apply mt-2 block w-full rounded-xl border border-slate bg-card px-4 py-3 text-base;
 }
 
 @utility wrap {

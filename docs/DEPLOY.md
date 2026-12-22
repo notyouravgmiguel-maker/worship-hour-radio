@@ -28,6 +28,22 @@ When you are ready to replace your main homepage:
 - Change `DEPLOYPATH` in `.cpanel.yml` from `$HOME/public_html/wrship/` to `$HOME/public_html/`.
 - Push to `main`, wait for the GitHub Action to finish, then in cPanel click **Update from Remote** → **Deploy HEAD Commit**.
 
+## Reading what people send
+
+The three forms (testimony, prayer, The Journey) save to `worship-hour-forms/` in your cPanel home folder, next to `public_html` and not inside it, so nobody can open it from the web. The folder appears after the first message.
+
+- In **cPanel → File Manager**, download `testimony.csv`, `prayer.csv` or `journey.csv` and open it in Excel.
+- For an email each time something arrives, create `notify.txt` in that folder with only your email address in it. The email says that something came, not what it says.
+- People write private things here. Delete rows you no longer need.
+
+## Trying the forms on your computer
+
+The forms need PHP. In `web/`, run this next to `npm run dev`:
+
+```powershell
+$env:WORSHIP_DATA_DIR = "$env:TEMP\worship-hour-forms"; C:\wamp\bin\php\php8.2.0\php.exe -S 127.0.0.1:8099 -t public
+```
+
 ## Good to know
 
 - Nothing in `public_html/wrship/` or `public_html/` is deleted by `.cpanel.yml` (`api/`, `.htaccess`, etc. stay untouched).

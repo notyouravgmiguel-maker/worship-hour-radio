@@ -6,7 +6,7 @@ type Props = { items: string[][]; footer: ReactNode }
 
 const MotionLink = motion.create(Link)
 const EASE = [0.65, 0.01, 0.05, 0.99] as const
-const layers = ['bg-amber', 'bg-[#24355c]', 'bg-ink']
+const layers = ['bg-amber', 'bg-[color-mix(in_srgb,var(--color-ink),white_15%)]', 'bg-ink']
 
 // One drawing per link, shown behind the list while that link is active.
 const shapes: ReactNode[][] = [
@@ -102,7 +102,7 @@ export function KineticMenu({ items, footer }: Props) {
                     className="absolute right-0 bottom-0 w-4/5 text-amber/15"
                     exit={{ opacity: 0, scale: 0.8, transition: { duration: 0.2 } }}
                   >
-                    {shapes[active].map((shape, i) => (
+                    {shapes[active % shapes.length].map((shape, i) => (
                       <motion.g
                         key={i}
                         style={{ transformOrigin: '200px 200px' }}
@@ -132,7 +132,7 @@ export function KineticMenu({ items, footer }: Props) {
                             onClick={hide}
                             onMouseEnter={() => setActive(i)}
                             onFocus={() => setActive(i)}
-                            className="group relative block origin-left px-5 py-2 font-display text-[clamp(2.75rem,13vw,5.5rem)] leading-[1.15] font-extrabold tracking-tight -outline-offset-4 sm:px-10"
+                            className="group relative block origin-left px-5 py-2 font-display text-[clamp(2.5rem,min(13vw,11svh),5.5rem)] leading-[1.15] font-extrabold tracking-tight -outline-offset-4 sm:px-10"
                           >
                             <span aria-hidden className="absolute inset-0 origin-bottom scale-y-0 bg-amber transition-transform duration-500 ease-[cubic-bezier(0.65,0.05,0,1)] group-hover:scale-y-100 group-focus-visible:scale-y-100" />
                             <span className="relative transition-colors duration-300 group-hover:text-ink group-focus-visible:text-ink">{label}</span>

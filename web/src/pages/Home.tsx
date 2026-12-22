@@ -1,13 +1,15 @@
 import { ArrowRight, ChevronDown, Mail, Pause, Play } from 'lucide-react'
 import { useEffect, type ReactNode } from 'react'
 import { Link } from 'react-router'
+import { EventList } from '../components/EventList'
+import { TestimonialsSection } from '@/components/ui/testimonials-with-marquee'
 import { PassageHero } from '@/components/ui/passage-hero'
 import { usePlayer } from '../App'
 import { BrandLogo, brandName, type Brand } from '../components/BrandLogo'
 import { EpisodeGrid } from '../components/EpisodeGrid'
 import { PlayButton } from '../components/PlayButton'
-import { alsoOnAir, contact, episodes, needs, programmes } from '../content'
-import { asset } from '../lib'
+import { alsoOnAir, contact, episodes, events, needs, programmes, testimonies } from '../content'
+import { asset, upcoming } from '../lib'
 
 const platforms: Brand[] = ['spotify', 'applepodcasts', 'amazonmusic', 'youtube']
 
@@ -27,6 +29,7 @@ function ContactLink({ href, icon, label, value }: { href: string; icon: ReactNo
 export function Home() {
   const { playingSlug, toggle } = usePlayer()
   const latest = episodes[0]
+  const nextEvents = upcoming(events).slice(0, 3)
   const latestPlaying = playingSlug === latest.slug
 
   useEffect(() => {
@@ -68,7 +71,7 @@ export function Home() {
               <p className="mt-5 text-lg text-pretty text-slate">
                 Worship Hour Radio is Christian radio you play when it suits you: on the way to work, in the kitchen, or before you sleep.
               </p>
-              <Link to="/#programmes" className="pill mt-7 bg-fg text-page hover:bg-fg/85">See the programmes</Link>
+              <Link to="/about/" className="pill mt-7 bg-fg text-page hover:bg-fg/85">About us</Link>
             </div>
             <div className="grid aspect-[5/6] w-full place-items-center rounded-3xl bg-ink p-8 md:row-span-2 lg:row-span-1">
               <img src={asset('megaphone.webp')} alt="" width={546} height={642} loading="lazy" className="h-auto w-full max-w-sm" />
@@ -99,14 +102,20 @@ export function Home() {
           </ul>
         </section>
 
-        <section className="px-3 sm:px-5">
+        <TestimonialsSection
+          title="They told what God did"
+          description="These testimonies are in the Bible because someone spoke up. Yours can be heard too."
+          testimonials={testimonies}
+        />
+
+        <section className="px-3 pt-3 sm:px-5 sm:pt-5">
           <div className="relative isolate mx-auto max-w-[90rem] overflow-hidden rounded-3xl bg-ink text-white">
             <img src={asset('photos/mic-mono.webp')} alt="" loading="lazy" className="absolute inset-y-0 right-0 -z-10 h-full w-full object-cover sm:w-3/5" />
             <div className="absolute inset-0 -z-10 bg-ink/80 sm:bg-transparent sm:bg-linear-to-r sm:from-ink sm:from-40% sm:to-ink/20" />
             <div className="wrap py-16 sm:py-24">
               <h2 className="max-w-lg text-4xl leading-[1.05] sm:text-5xl">Has God done something for you? Tell us.</h2>
               <p className="mt-5 max-w-md text-lg text-pretty text-white/85">Your testimony could be the one another listener needs to hear.</p>
-              <Link to="/#contact" className="pill mt-8 bg-amber text-ink hover:bg-white">Share your testimony</Link>
+              <Link to="/testimony/" className="pill mt-8 bg-amber text-ink hover:bg-white">Share your testimony</Link>
             </div>
           </div>
         </section>
@@ -129,6 +138,18 @@ export function Home() {
           </div>
         </section>
 
+        {nextEvents.length > 0 && (
+          <section className="wrap grid grid-cols-1 gap-10 pb-20 sm:pb-24 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-16">
+            <div>
+              <h2 className="text-4xl leading-[1.05] sm:text-5xl">Coming up</h2>
+              <Link to="/events/" className="pill mt-6 border border-line hover:bg-tint">
+                See all events <ArrowRight size={18} aria-hidden />
+              </Link>
+            </div>
+            <EventList events={nextEvents} />
+          </section>
+        )}
+
         <section className="bg-tint py-20 sm:py-28">
           <figure className="wrap text-center">
             <blockquote className="mx-auto max-w-4xl font-display text-3xl leading-tight font-bold tracking-tight text-balance sm:text-5xl">
@@ -141,15 +162,22 @@ export function Home() {
         <section id="contact" className="wrap grid grid-cols-1 items-center gap-10 py-20 sm:py-24 md:grid-cols-2 lg:gap-16">
           <div>
             <h2 className="text-4xl leading-[1.05] sm:text-5xl">Get in touch</h2>
-            <p className="mt-5 max-w-md text-lg text-pretty text-slate">Send a testimony, ask for prayer, or tell us what you would like to hear.</p>
+            <p className="mt-5 max-w-md text-lg text-pretty text-slate">Send a testimony, ask for prayer, or tell us about your music. It takes a minute.</p>
             <p className="mt-4 max-w-md text-lg text-pretty text-slate">
               <strong className="font-semibold text-fg">Do you minister in song in Ondo State?</strong> We would love to hear your story, and your music, on The Journey.
             </p>
           </div>
           <div className="grid grid-cols-1 gap-3 rounded-3xl bg-tint p-3">
-            {!contact.whatsapp && !contact.email && !contact.whatsappChannel && (
-              <p className="rounded-2xl bg-card p-6 text-lg text-pretty">Our WhatsApp number and email address will be here soon.</p>
-            )}
+            {[
+              ['/testimony/', 'Share your testimony'],
+              ['/prayer/', 'Ask for prayer'],
+              ['/journey/', 'Be on The Journey'],
+            ].map(([to, label]) => (
+              <Link key={to} to={to} className="group flex min-h-18 items-center justify-between gap-4 rounded-2xl bg-card px-6 py-4 font-display text-xl font-bold hover:shadow-md">
+                {label}
+                <ArrowRight size={22} aria-hidden className="shrink-0 transition-transform group-hover:translate-x-1" />
+              </Link>
+            ))}
             {contact.whatsapp && <ContactLink href={`https://wa.me/${contact.whatsapp}`} icon={<BrandLogo brand="whatsapp" className="size-10" />} label="WhatsApp" value={`+${contact.whatsapp}`} />}
             {contact.email && <ContactLink href={`mailto:${contact.email}`} icon={<Mail size={34} strokeWidth={1.75} aria-hidden />} label="Email" value={contact.email} />}
             {contact.whatsappChannel && <ContactLink href={contact.whatsappChannel} icon={<BrandLogo brand="whatsapp" className="size-10" />} label="Follow us on WhatsApp" value="New episodes in your updates" />}

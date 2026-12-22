@@ -21,8 +21,8 @@ import { asset } from "@/lib";
    lets near things slide against far ones. Without WebGL the photo just pans.
    Photo: "IDANRE HILLS AKURE opihj" by Sasu photography, Wikimedia Commons, CC0. */
 
-const NIGHT = "#0c1424"; // --color-ink
-const AMBER = "#f4b613"; // --color-amber
+const NIGHT = "var(--color-ink)";
+const AMBER = "var(--color-amber)";
 const EASE_OUT = [0.22, 1, 0.36, 1] as const;
 
 const SCENE = {

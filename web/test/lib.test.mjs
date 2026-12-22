@@ -1,10 +1,22 @@
 // Run with: npm test
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { clock, load, save, searchEpisodes } from '../src/lib.ts'
+import { events } from '../src/content.ts'
+import { clock, episodeInfo, load, save, searchEpisodes, upcoming } from '../src/lib.ts'
 
 test('clock', () => {
   assert.deepEqual([0, 9.9, 75, 600, 3675].map(clock), ['0:00', '0:09', '1:15', '10:00', '1:01:15'])
+})
+
+test('episode length and date', () => {
+  assert.equal(episodeInfo({ seconds: 12, date: '2026-12-22' }), '12 sec • Dec 22, 2026')
+  assert.equal(episodeInfo({ seconds: 850, date: '2027-01-01' }), '14 min • Jan 1, 2027')
+})
+
+test('events show until the day is over, soonest first', () => {
+  const list = [{ date: '2027-03-28' }, { date: '2026-12-25' }, { date: '2026-12-31' }]
+  assert.deepEqual(upcoming(list, '2026-12-31').map((e) => e.date), ['2026-12-31', '2027-03-28'])
+  assert.ok(events.every((e) => new Date(e.date).toISOString().startsWith(e.date)))
 })
 
 test('search matches all words, ignores accents and case, and filters by programme', () => {

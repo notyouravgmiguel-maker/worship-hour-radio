@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import type { PlayerControls } from '../App'
 import type { Episode } from '../content'
-import { asset } from '../lib'
+import { asset, episodeInfo } from '../lib'
 import { PlayButton } from './PlayButton'
 
 export function EpisodeGrid({ episodes, playingSlug, toggle }: { episodes: Episode[] } & PlayerControls) {
@@ -20,10 +20,13 @@ export function EpisodeGrid({ episodes, playingSlug, toggle }: { episodes: Episo
             />
           </div>
           <div className="mt-4 flex items-start justify-between gap-4">
-            <h3 className="text-xl leading-snug wrap-anywhere">
-              {/* The link covers the whole card; the play button sits above it */}
-              <Link to={`/episodes/${episode.slug}/`} className="underline-offset-4 after:absolute after:inset-0 after:rounded-2xl hover:underline">{episode.title}</Link>
-            </h3>
+            <div>
+              <h3 className="text-xl leading-snug wrap-anywhere">
+                {/* The link covers the whole card; the play button sits above it */}
+                <Link to={`/episodes/${episode.slug}/`} className="underline-offset-4 after:absolute after:inset-0 after:rounded-2xl hover:underline">{episode.title}</Link>
+              </h3>
+              <p className="mt-1.5 text-slate">{episodeInfo(episode)}</p>
+            </div>
             <PlayButton
               episode={episode}
               playing={playingSlug === episode.slug}

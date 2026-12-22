@@ -38,7 +38,16 @@ function pages(site: string): Plugin {
 
       const about = 'Christian talk, testimonies, prayer and gospel music from Ondo State, Nigeria. Listen any time.'
       index.source = page('', 'Worship Hour Radio', about, 'share.jpg', 'summary_large_image')
-      this.emitFile({ type: 'asset', fileName: 'episodes/index.html', source: page('episodes/', 'Episodes | Worship Hour Radio', about, 'share.jpg', 'summary_large_image') })
+      for (const [path, title, description] of [
+        ['episodes', 'Episodes', about],
+        ['events', 'Events', 'Days in the Christian year to pray, read and give thanks together.'],
+        ['about', 'About', 'Christian radio from Ondo State, Nigeria. Our vision is to speak LIFE to the world.'],
+        ['testimony', 'Share your testimony', 'Tell us what God has done for you.'],
+        ['prayer', 'Ask for prayer', 'Tell us what you would like prayer for.'],
+        ['journey', 'Be on The Journey', 'For gospel song ministers in Ondo State: tell us the story behind your song.'],
+      ]) {
+        this.emitFile({ type: 'asset', fileName: `${path}/index.html`, source: page(`${path}/`, `${title} | Worship Hour Radio`, description, 'share.jpg', 'summary_large_image') })
+      }
       for (const e of episodes) {
         this.emitFile({
           type: 'asset',
@@ -52,5 +61,11 @@ function pages(site: string): Plugin {
 
 export default defineConfig(({ mode }) => {
   const site = loadEnv(mode, import.meta.dirname, 'SITE_').SITE_URL ?? 'http://localhost/'
-  return { base: new URL(site).pathname, plugins: [react(), tailwindcss(), pages(site)], resolve: { tsconfigPaths: true } }
+  return {
+    base: new URL(site).pathname,
+    plugins: [react(), tailwindcss(), pages(site)],
+    resolve: { tsconfigPaths: true },
+    // The forms need PHP, which Vite does not run: see "Trying the forms" in docs/DEPLOY.md
+    server: { proxy: { '/forms/submit.php': 'http://127.0.0.1:8099' } },
+  }
 })

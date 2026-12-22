@@ -5,7 +5,7 @@ import { EpisodeGrid } from '../components/EpisodeGrid'
 import { PlayButton } from '../components/PlayButton'
 import { Share } from '../components/Share'
 import { contact, episodes } from '../content'
-import { asset } from '../lib'
+import { asset, episodeInfo } from '../lib'
 import { NotFound } from './NotFound'
 
 export function EpisodePage() {
@@ -30,6 +30,7 @@ export function EpisodePage() {
         <div>
           <Link to={`/episodes/?programme=${encodeURIComponent(episode.programme)}`} className="inline-block py-2 text-slate underline underline-offset-4 hover:text-fg">{episode.programme}</Link>
           <h1 className="mt-1 text-3xl leading-tight wrap-anywhere sm:text-5xl sm:leading-[1.05]">{episode.title}</h1>
+          <p className="mt-3 text-slate">{episodeInfo(episode)}</p>
           <PlayButton episode={episode} playing={playingSlug === episode.slug} onToggle={toggle} className="pill mt-7 bg-amber px-8 text-lg text-ink active:scale-[0.97]" />
           <div className="mt-6">
             <Share episode={episode} />
