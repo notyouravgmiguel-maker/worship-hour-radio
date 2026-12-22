@@ -1,0 +1,20 @@
+# Environment & secrets
+.env
+*.env
+api/config/.env
+
+# Dependencies & builds
+node_modules/
+web/node_modules/
+web/dist/
+api/vendor/
+
+# IDE & OS
+.qodo/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Logs & backups
+*.log
+*.sql.gz
