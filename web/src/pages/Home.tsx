@@ -1,62 +1,15 @@
-import { useInView } from 'framer-motion'
-import { ChevronDown, Mail, Pause, Play } from 'lucide-react'
-import { useRef, type ReactNode } from 'react'
-import { BrandLogo, brandName, type Brand } from '../components/BrandLogo'
-import { ThemeToggle } from '../components/ThemeToggle'
-import { KineticMenu } from '@/components/ui/kinetic-menu'
-import { OutlineFooter } from '@/components/ui/outline-footer'
+import { ArrowRight, ChevronDown, Mail, Pause, Play } from 'lucide-react'
+import { useEffect, type ReactNode } from 'react'
+import { Link } from 'react-router'
 import { PassageHero } from '@/components/ui/passage-hero'
-import { alsoOnAir, contact, episodes, needs, programmes, type Episode } from '../content'
-
-type Props = {
-  playingSlug?: string
-  onToggle: (episode: Episode) => void
-}
-
-const nav = [
-  ['Episodes', '#episodes'],
-  ['Programmes', '#programmes'],
-  ['About', '#about'],
-  ['Contact', '#contact'],
-]
-
-const footerColumns = [
-  { heading: 'Listen', links: [['Latest episodes', '#episodes'], ['Programmes', '#programmes'], ['What do you need?', '#listen']] },
-  { heading: 'Take part', links: [['Share your testimony', '#contact'], ['Ask for prayer', '#contact'], ['Be on The Journey', '#contact']] },
-  { heading: 'Worship Hour', links: [['About', '#about'], ['Contact', '#contact']] },
-]
+import { usePlayer } from '../App'
+import { BrandLogo, brandName, type Brand } from '../components/BrandLogo'
+import { EpisodeGrid } from '../components/EpisodeGrid'
+import { PlayButton } from '../components/PlayButton'
+import { alsoOnAir, contact, episodes, needs, programmes } from '../content'
+import { asset } from '../lib'
 
 const platforms: Brand[] = ['spotify', 'applepodcasts', 'amazonmusic', 'youtube']
-
-function Header({ solid }: { solid: boolean }) {
-  return (
-    <header className={`fixed inset-x-0 top-0 z-20 transition-colors duration-150 ${solid ? 'bg-ink' : ''}`}>
-      <div className="flex h-18 items-center justify-between gap-4 pr-2 pl-5 sm:px-5 sm:pl-12">
-        <a href="#top" className="min-w-0">
-          <img src="./logo.svg" alt="Worship Hour Radio, home" width={1008} height={298} className="h-auto w-37 sm:w-40" />
-        </a>
-        <div className="flex shrink-0 items-center sm:gap-2">
-          <a href="#episodes" className="pill hidden bg-white text-ink hover:bg-amber sm:inline-flex">Listen now</a>
-          <ThemeToggle />
-          <KineticMenu
-            items={nav}
-            footer={<img src="./logo-full.svg" alt="Worship Hour Radio, radio to speak life to the world" width={1008} height={363} className="h-20 w-auto" />}
-          />
-        </div>
-      </div>
-    </header>
-  )
-}
-
-function PlayButton({ episode, playing, onToggle, className, label }: { episode: Episode; playing: boolean; onToggle: Props['onToggle']; className?: string; label?: string }) {
-  const Icon = playing ? Pause : Play
-  return (
-    <button type="button" onClick={() => onToggle(episode)} className={className} aria-label={`${playing ? 'Pause' : 'Play'}: ${episode.title}`}>
-      <Icon size={18} fill="currentColor" aria-hidden />
-      {playing ? 'Pause' : (label ?? 'Play episode')}
-    </button>
-  )
-}
 
 function ContactLink({ href, icon, label, value }: { href: string; icon: ReactNode; label: string; value: string }) {
   const inner = (
@@ -71,21 +24,19 @@ function ContactLink({ href, icon, label, value }: { href: string; icon: ReactNo
   return <a href={href} className="flex items-center gap-4 rounded-2xl bg-card p-4 hover:shadow-md">{inner}</a>
 }
 
-export function Home({ playingSlug, onToggle }: Props) {
+export function Home() {
+  const { playingSlug, toggle } = usePlayer()
   const latest = episodes[0]
-  // The header is see-through while the hero is behind it
-  const hero = useRef<HTMLDivElement>(null)
-  const overHero = useInView(hero, { margin: '-160px 0px 0px 0px', initial: true })
   const latestPlaying = playingSlug === latest.slug
 
-  return (
-    <div id="top">
-      <a href="#episodes" className="pill fixed top-3 left-3 z-40 -translate-y-24 bg-white text-ink focus:translate-y-0">Skip to episodes</a>
-      <Header solid={!overHero} />
+  useEffect(() => {
+    document.title = 'Worship Hour Radio'
+  }, [])
 
-      <main>
-        <div ref={hero}>
-          <PassageHero title={latest.title} playing={latestPlaying} onToggle={() => onToggle(latest)} />
+  return (
+    <>
+        <div id="hero">
+          <PassageHero title={latest.title} playing={latestPlaying} onToggle={() => toggle(latest)} />
         </div>
 
         <section aria-labelledby="platforms" className="wrap pt-12 text-center sm:pt-16">
@@ -104,21 +55,10 @@ export function Home({ playingSlug, onToggle }: Props) {
         <section id="episodes" className="wrap py-20 sm:py-24">
           <h2 className="text-3xl sm:text-4xl">Latest episodes</h2>
           <p className="mt-2 text-slate">Sample episodes, shown until the real ones are uploaded.</p>
-          <ul className="mt-8 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
-            {episodes.map((episode) => (
-              <li key={episode.slug} className="flex flex-col">
-                <img src={episode.photo} alt="" loading="lazy" className="aspect-square w-full rounded-2xl bg-line object-cover" />
-                <p className="mt-4 text-slate">{episode.programme}</p>
-                <h3 className="mt-1 mb-3 text-xl leading-snug wrap-anywhere">{episode.title}</h3>
-                <PlayButton
-                  episode={episode}
-                  playing={playingSlug === episode.slug}
-                  onToggle={onToggle}
-                  className="mt-auto inline-flex min-h-11 cursor-pointer items-center gap-2 self-start font-semibold underline-offset-4 hover:underline"
-                />
-              </li>
-            ))}
-          </ul>
+          <EpisodeGrid episodes={episodes.slice(0, 4)} playingSlug={playingSlug} toggle={toggle} />
+          <Link to="/episodes/" className="pill mt-10 border border-line hover:bg-tint">
+            See all episodes <ArrowRight size={18} aria-hidden />
+          </Link>
         </section>
 
         <section id="about" className="bg-tint py-20 sm:py-24">
@@ -128,13 +68,13 @@ export function Home({ playingSlug, onToggle }: Props) {
               <p className="mt-5 text-lg text-pretty text-slate">
                 Worship Hour Radio is Christian radio you play when it suits you: on the way to work, in the kitchen, or before you sleep.
               </p>
-              <a href="#programmes" className="pill mt-7 bg-fg text-page hover:bg-fg/85">See the programmes</a>
+              <Link to="/#programmes" className="pill mt-7 bg-fg text-page hover:bg-fg/85">See the programmes</Link>
             </div>
             <div className="grid aspect-[5/6] w-full place-items-center rounded-3xl bg-ink p-8 md:row-span-2 lg:row-span-1">
-              <img src="./megaphone.webp" alt="" width={546} height={642} loading="lazy" className="h-auto w-full max-w-sm" />
+              <img src={asset('megaphone.webp')} alt="" width={546} height={642} loading="lazy" className="h-auto w-full max-w-sm" />
             </div>
             <div>
-              <PlayButton episode={latest} playing={latestPlaying} onToggle={onToggle} label="Play the latest episode" className="pill bg-amber text-ink hover:bg-white" />
+              <PlayButton episode={latest} playing={latestPlaying} onToggle={toggle} label="Play the latest episode" className="pill bg-amber text-ink hover:bg-white" />
               <p className="mt-8 font-display text-6xl font-extrabold tracking-tight">365</p>
               <p className="mt-1 text-lg text-pretty text-slate">daily readings in our Bible year plan, to take you through the whole Bible.</p>
             </div>
@@ -148,9 +88,11 @@ export function Home({ playingSlug, onToggle }: Props) {
           </div>
           <ul className="grid gap-6 sm:grid-cols-3">
             {programmes.map((p) => (
-              <li key={p.name}>
-                <img src={p.photo} alt="" loading="lazy" className="aspect-[4/3] w-full rounded-2xl bg-line object-cover sm:aspect-[3/4]" />
-                <h3 className="mt-4 text-xl">{p.name}</h3>
+              <li key={p.name} className="relative">
+                <img src={asset(p.photo)} alt="" loading="lazy" className="aspect-[4/3] w-full rounded-2xl bg-line object-cover sm:aspect-[3/4]" />
+                <h3 className="mt-4 text-xl">
+                  <Link to={`/episodes/?programme=${encodeURIComponent(p.name)}`} className="underline-offset-4 after:absolute after:inset-0 after:rounded-2xl hover:underline">{p.name}</Link>
+                </h3>
                 <p className="mt-1 text-pretty text-slate">{p.line}</p>
               </li>
             ))}
@@ -159,12 +101,12 @@ export function Home({ playingSlug, onToggle }: Props) {
 
         <section className="px-3 sm:px-5">
           <div className="relative isolate mx-auto max-w-[90rem] overflow-hidden rounded-3xl bg-ink text-white">
-            <img src="./photos/mic-mono.webp" alt="" loading="lazy" className="absolute inset-y-0 right-0 -z-10 h-full w-full object-cover sm:w-3/5" />
+            <img src={asset('photos/mic-mono.webp')} alt="" loading="lazy" className="absolute inset-y-0 right-0 -z-10 h-full w-full object-cover sm:w-3/5" />
             <div className="absolute inset-0 -z-10 bg-ink/80 sm:bg-transparent sm:bg-linear-to-r sm:from-ink sm:from-40% sm:to-ink/20" />
             <div className="wrap py-16 sm:py-24">
               <h2 className="max-w-lg text-4xl leading-[1.05] sm:text-5xl">Has God done something for you? Tell us.</h2>
               <p className="mt-5 max-w-md text-lg text-pretty text-white/85">Your testimony could be the one another listener needs to hear.</p>
-              <a href="#contact" className="pill mt-8 bg-amber text-ink hover:bg-white">Share your testimony</a>
+              <Link to="/#contact" className="pill mt-8 bg-amber text-ink hover:bg-white">Share your testimony</Link>
             </div>
           </div>
         </section>
@@ -205,11 +147,12 @@ export function Home({ playingSlug, onToggle }: Props) {
             </p>
           </div>
           <div className="grid grid-cols-1 gap-3 rounded-3xl bg-tint p-3">
-            {!contact.whatsapp && !contact.email && (
+            {!contact.whatsapp && !contact.email && !contact.whatsappChannel && (
               <p className="rounded-2xl bg-card p-6 text-lg text-pretty">Our WhatsApp number and email address will be here soon.</p>
             )}
             {contact.whatsapp && <ContactLink href={`https://wa.me/${contact.whatsapp}`} icon={<BrandLogo brand="whatsapp" className="size-10" />} label="WhatsApp" value={`+${contact.whatsapp}`} />}
             {contact.email && <ContactLink href={`mailto:${contact.email}`} icon={<Mail size={34} strokeWidth={1.75} aria-hidden />} label="Email" value={contact.email} />}
+            {contact.whatsappChannel && <ContactLink href={contact.whatsappChannel} icon={<BrandLogo brand="whatsapp" className="size-10" />} label="Follow us on WhatsApp" value="New episodes in your updates" />}
           </div>
         </section>
 
@@ -229,7 +172,7 @@ export function Home({ playingSlug, onToggle }: Props) {
                     <li key={slug} className="border-t border-ink/25">
                       <button
                         type="button"
-                        onClick={() => onToggle(episode)}
+                        onClick={() => toggle(episode)}
                         aria-pressed={playing}
                         className="group flex w-full cursor-pointer items-center justify-between gap-4 py-4 text-left -outline-offset-2 outline-ink sm:py-5"
                       >
@@ -248,9 +191,6 @@ export function Home({ playingSlug, onToggle }: Props) {
             </div>
           </section>
         </div>
-      </main>
-
-      <OutlineFooter columns={footerColumns} />
-    </div>
+    </>
   )
 }

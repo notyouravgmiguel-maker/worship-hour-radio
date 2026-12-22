@@ -1,8 +1,10 @@
 import { AnimatePresence, motion, type Variants } from 'framer-motion'
 import { useRef, useState, type ReactNode } from 'react'
+import { Link } from 'react-router'
 
 type Props = { items: string[][]; footer: ReactNode }
 
+const MotionLink = motion.create(Link)
 const EASE = [0.65, 0.01, 0.05, 0.99] as const
 const layers = ['bg-amber', 'bg-[#24355c]', 'bg-ink']
 
@@ -121,8 +123,8 @@ export function KineticMenu({ items, footer }: Props) {
                     <ul>
                       {items.map(([label, href], i) => (
                         <li key={href} className="overflow-hidden">
-                          <motion.a
-                            href={href}
+                          <MotionLink
+                            to={href}
                             custom={i}
                             variants={line}
                             initial="hidden"
@@ -134,7 +136,7 @@ export function KineticMenu({ items, footer }: Props) {
                           >
                             <span aria-hidden className="absolute inset-0 origin-bottom scale-y-0 bg-amber transition-transform duration-500 ease-[cubic-bezier(0.65,0.05,0,1)] group-hover:scale-y-100 group-focus-visible:scale-y-100" />
                             <span className="relative transition-colors duration-300 group-hover:text-ink group-focus-visible:text-ink">{label}</span>
-                          </motion.a>
+                          </MotionLink>
                         </li>
                       ))}
                     </ul>

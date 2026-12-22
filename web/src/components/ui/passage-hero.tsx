@@ -14,6 +14,7 @@ import {
   type Variants,
 } from "framer-motion";
 import { Pause, Play } from "lucide-react";
+import { asset } from "@/lib";
 
 /* Pinned hero: the camera rises from the rooftops of Idanre to the hilltop
    while the headline rolls through line masks. A depth map drawn in WebGL
@@ -32,16 +33,16 @@ const SCENE = {
   // Depth is grayscale, same framing as the photo: white is near, black far.
   ...(window.matchMedia("(max-aspect-ratio: 1/1)").matches
     ? {
-        src: "./idanre-tall.avif",
-        depth: "./idanre-tall-depth.webp",
+        src: asset("idanre-tall.avif"),
+        depth: asset("idanre-tall-depth.webp"),
         ratio: 1613 / 2560,
         fx: [0.92, 0.75, 0.5, 0.3, 0.13, 0.13],
         // The hilltop in photo coordinates; the landing zooms here.
         summit: { u: 0.31, v: 0.2 },
       }
     : {
-        src: "./idanre-wide.avif",
-        depth: "./idanre-wide-depth.webp",
+        src: asset("idanre-wide.avif"),
+        depth: asset("idanre-wide-depth.webp"),
         ratio: 3 / 2,
         fx: [0.6, 0.5, 0.4, 0.25, 0.1, 0.1],
         summit: { u: 0.33, v: 0.2 },
@@ -95,10 +96,8 @@ type Beat = { place: string; from: number; lines: string[] };
 
 const BEATS: Beat[] = [
   { place: "Worship Hour Radio", from: 0, lines: ["To speak LIFE", "to the world."] },
-  { place: "Bible Reading", from: 0.14, lines: ["Begin the day", "in the Word."] },
-  { place: "Testimony Time", from: 0.32, lines: ["Hear what God", "has done."] },
-  { place: "Prayer Time", from: 0.52, lines: ["Stop a while", "and pray."] },
-  { place: "The Journey", from: 0.74, lines: ["Meet the voices", "behind the songs."] },
+  { place: "Testimony Time", from: 0.3, lines: ["Hear what God", "has done."] },
+  { place: "The Journey", from: 0.66, lines: ["Meet the voices", "behind the songs."] },
 ];
 
 type Puff = [rx: number, ry: number, x: number, y: number, alpha: number];
@@ -139,8 +138,8 @@ const CLOUDS: Cloud[] = [
   },
   {
     band: "near",
-    from: 0.3,
-    to: 0.5,
+    from: 0.22,
+    to: 0.62,
     left: -12,
     width: 84,
     height: 84,
@@ -782,13 +781,13 @@ function TrailButton({ title, playing, onToggle }: PlayProps) {
     ? { duration: 0 }
     : ({ type: "spring", stiffness: 240, damping: 20, mass: 0.9 } as const);
   const pill: Variants = {
-    rest: { backgroundColor: "#ffffff" },
-    open: { backgroundColor: AMBER },
+    rest: { backgroundColor: AMBER },
+    open: { backgroundColor: "#ffffff" },
   };
   const circle: Variants = { rest: { x: 0 }, open: { x: reduce ? 0 : -CIRCLE_TUCK } };
   const circleSurface: Variants = {
-    rest: { x: 0, backgroundColor: "#ffffff" },
-    open: { x: reduce ? 0 : -CIRCLE_TUCK, backgroundColor: AMBER },
+    rest: { x: 0, backgroundColor: AMBER },
+    open: { x: reduce ? 0 : -CIRCLE_TUCK, backgroundColor: "#ffffff" },
   };
 
   // One row of shapes, used twice so both layers line up exactly.
@@ -1069,7 +1068,7 @@ export function PassageHero(play: PlayProps) {
   return (
     <section>
       <ScreenReaderText />
-      <div ref={wrapRef} className="relative h-[480vh]">
+      <div ref={wrapRef} className="relative h-[260vh]">
         <div
           ref={stageRef}
           className="@container sticky top-0 h-svh w-full overflow-hidden"

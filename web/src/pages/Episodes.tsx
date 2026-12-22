@@ -1,0 +1,78 @@
+import { Search } from 'lucide-react'
+import { useEffect } from 'react'
+import { useSearchParams } from 'react-router'
+import { usePlayer } from '../App'
+import { EpisodeGrid } from '../components/EpisodeGrid'
+import { episodes } from '../content'
+import { searchEpisodes } from '../lib'
+
+const programmes = [...new Set(episodes.map((e) => e.programme))]
+
+export function Episodes() {
+  const player = usePlayer()
+  // Kept in the address, so a search can be shared and survives the back button
+  const [params, setParams] = useSearchParams()
+  const query = params.get('q') ?? ''
+  const programme = params.get('programme') ?? ''
+  const found = searchEpisodes(episodes, query, programme)
+
+  useEffect(() => {
+    document.title = 'Episodes | Worship Hour Radio'
+  }, [])
+
+  function change(name: string, value: string) {
+    setParams(
+      (old) => {
+        if (value) old.set(name, value)
+        else old.delete(name)
+        return old
+      },
+      { replace: true, preventScrollReset: true },
+    )
+  }
+
+  return (
+    <div className="wrap min-h-svh pt-32 pb-20 sm:pt-40">
+      <h1 className="text-4xl leading-[1.05] sm:text-5xl">Episodes</h1>
+      <p className="mt-3 text-slate">Sample episodes, shown until the real ones are uploaded.</p>
+      <label className="relative mt-8 block max-w-xl">
+        <span className="sr-only">Search episodes</span>
+        <Search size={20} aria-hidden className="absolute top-4 left-5 text-slate" />
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => change('q', e.target.value)}
+          placeholder="Search by title, topic or name"
+          className="h-13 w-full rounded-full border border-slate bg-card pr-5 pl-13 text-base placeholder:text-slate"
+        />
+      </label>
+      <div role="group" aria-label="Programme" className="mt-4 flex flex-wrap gap-2">
+        {['', ...programmes].map((name) => (
+          <button
+            key={name}
+            type="button"
+            aria-pressed={programme === name}
+            onClick={() => change('programme', name)}
+            className="min-h-11 cursor-pointer rounded-full border border-line px-4 font-semibold hover:bg-tint aria-pressed:border-fg aria-pressed:bg-fg aria-pressed:text-page"
+          >
+            {name || 'All'}
+          </button>
+        ))}
+      </div>
+      <p role="status" className="mt-8 text-slate">
+        {found.length === 1 ? '1 episode' : `${found.length} episodes`}
+      </p>
+      {found.length > 0 ? (
+        <>
+          <h2 className="sr-only">Results</h2>
+          <EpisodeGrid episodes={found} {...player} />
+        </>
+      ) : (
+        <div className="mt-6">
+          <p className="text-lg">Nothing matches that yet. Try another word, or see everything.</p>
+          <button type="button" onClick={() => setParams({}, { replace: true, preventScrollReset: true })} className="pill mt-5 bg-fg text-page hover:bg-fg/85">Show all episodes</button>
+        </div>
+      )}
+    </div>
+  )
+}

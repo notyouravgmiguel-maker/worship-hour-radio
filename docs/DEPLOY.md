@@ -24,6 +24,7 @@ No FTP passwords or GitHub secrets needed.
 
 When you are ready to replace your main homepage:
 - Back up your existing `public_html/index.html` first.
+- Change `SITE_URL` in `web/.env.production` to the new address, with a `/` at the end. Links, images and WhatsApp previews all use it.
 - Change `DEPLOYPATH` in `.cpanel.yml` from `$HOME/public_html/wrship/` to `$HOME/public_html/`.
 - Push to `main`, wait for the GitHub Action to finish, then in cPanel click **Update from Remote** → **Deploy HEAD Commit**.
 

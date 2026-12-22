@@ -1,0 +1,40 @@
+import type { Episode } from './content'
+
+/** Address of a file in public/, wherever the site is hosted. */
+export const asset = (path: string) => import.meta.env.BASE_URL + path
+
+/** 75 -> "1:15", 3675 -> "1:01:15" */
+export function clock(seconds: number) {
+  const s = Math.floor(seconds)
+  const mm = Math.floor(s / 60) % 60
+  const ss = String(s % 60).padStart(2, '0')
+  return s >= 3600 ? `${Math.floor(s / 3600)}:${String(mm).padStart(2, '0')}:${ss}` : `${mm}:${ss}`
+}
+
+// Accents are ignored, so "oluwa" finds "Olúwa"
+const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+
+export function searchEpisodes(episodes: Episode[], query: string, programme: string) {
+  const words = plain(query).split(/\s+/).filter(Boolean)
+  return episodes.filter((e) => {
+    const text = plain([e.title, e.programme, ...e.notes].join(' '))
+    return (!programme || e.programme === programme) && words.every((word) => text.includes(word))
+  })
+}
+
+/** localStorage throws when the visitor has blocked it; the site must work without it. */
+export function load<T>(key: string, fallback: T): T {
+  try {
+    return JSON.parse(localStorage.getItem(key)!) ?? fallback
+  } catch {
+    return fallback
+  }
+}
+
+export function save(key: string, value: unknown) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value))
+  } catch {
+    // Not remembered, nothing else breaks
+  }
+}
