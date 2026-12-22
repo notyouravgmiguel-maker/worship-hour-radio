@@ -1,5 +1,5 @@
 import { ArrowRight, ChevronDown, Mail, Pause, Play } from 'lucide-react'
-import { useEffect, type ReactNode } from 'react'
+import { Fragment, useEffect, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { EventList } from '../components/EventList'
 import { TestimonialsSection } from '@/components/ui/testimonials-with-marquee'
@@ -8,6 +8,7 @@ import { usePlayer } from '../App'
 import { BrandLogo, brandName } from '../components/BrandLogo'
 import { EpisodeGrid } from '../components/EpisodeGrid'
 import { WaitlistForm } from '../components/WaitlistForm'
+import { NotifyButton } from '../components/NotifyButton'
 import { PlayButton } from '../components/PlayButton'
 import { contact, episodes, events, linked, platforms, programmes, testimonies, words } from '../content'
 import { asset, hasSamples, listenOn, upcoming } from '../lib'
@@ -45,13 +46,9 @@ export function Home() {
     document.title = 'Worship Hour Radio'
   }, [])
 
-  return (
-    <>
-        <div id="hero">
-          <PassageHero play={play} />
-        </div>
-
-        {show('listen') && needs.length > 0 && (
+  // By the names in home.order, which the admin can put in another order
+  const parts: Record<string, ReactNode> = {
+    listen: show('listen') && needs.length > 0 && (
         <div className="px-3 pt-4 sm:px-5 sm:pt-16">
           <section id="listen" className="mx-auto max-w-[90rem] rounded-3xl bg-amber pt-6 pb-2 text-ink sm:py-20">
             <div className="wrap grid grid-cols-1 gap-4 sm:gap-10 lg:grid-cols-2 lg:items-center lg:gap-16">
@@ -87,9 +84,9 @@ export function Home() {
             </div>
           </section>
         </div>
-        )}
+        ),
 
-        {show('episodes') && (
+    episodes: show('episodes') && (
         <section id="episodes" className="wrap pt-10 pb-6 sm:py-24">
           <div className="flex items-center justify-between gap-4">
             <h2 className="text-2xl sm:text-4xl">{words('home.episodes.title')}</h2>
@@ -102,9 +99,9 @@ export function Home() {
             See all episodes <ArrowRight size={18} aria-hidden />
           </Link>
         </section>
-        )}
+        ),
 
-        {show('platforms') && (
+    platforms: show('platforms') && (
         <section aria-labelledby="platforms" className="wrap pb-20 text-center max-md:hidden sm:pb-24">
           <h2 id="platforms" className="font-sans text-base font-normal tracking-normal text-slate">{listen.live ? 'Listen on' : 'Coming soon to'}</h2>
           <ul className="mx-auto mt-5 grid max-w-4xl grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))] items-center gap-x-4 gap-y-6 font-display font-bold sm:flex sm:justify-between sm:text-lg">
@@ -121,9 +118,9 @@ export function Home() {
             ))}
           </ul>
         </section>
-        )}
+        ),
 
-        {show('about') && (
+    about: show('about') && (
         <section id="about" className="bg-tint py-24 max-md:hidden">
           <div className="wrap grid grid-cols-1 items-center gap-10 md:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)_minmax(0,1fr)] lg:gap-14">
             <div>
@@ -148,9 +145,9 @@ export function Home() {
             </div>
           </div>
         </section>
-        )}
+        ),
 
-        {show('programmes') && (
+    programmes: show('programmes') && (
         <section id="programmes" className="wrap grid grid-cols-1 gap-4 py-6 sm:gap-10 sm:py-24 lg:grid-cols-[1fr_18rem] lg:gap-14">
           <div className="lg:order-last lg:self-center">
             <h2 className="text-2xl leading-[1.05] sm:text-5xl">{words('home.programmes.title')}</h2>
@@ -168,17 +165,17 @@ export function Home() {
             ))}
           </ul>
         </section>
-        )}
+        ),
 
-        {show('testimonies') && testimonies.length > 0 && (
+    testimonies: show('testimonies') && testimonies.length > 0 && (
           <TestimonialsSection
             title={words('home.testimonies.title')}
             description={words('home.testimonies.text')}
             testimonials={testimonies}
           />
-        )}
+        ),
 
-        {show('invite') && linked('/testimony/') && (
+    invite: show('invite') && linked('/testimony/') && (
         <section className="px-3 pt-3 sm:px-5 sm:pt-5">
           <div className="relative isolate mx-auto max-w-[90rem] overflow-hidden rounded-3xl bg-ink text-white">
             <img src={asset(words('home.invite.photo'))} alt="" loading="lazy" className="absolute inset-y-0 right-0 -z-10 h-full w-full object-cover sm:w-3/5" />
@@ -190,9 +187,9 @@ export function Home() {
             </div>
           </div>
         </section>
-        )}
+        ),
 
-        {show('more') && more.length > 0 && (
+    more: show('more') && more.length > 0 && (
         <section className="wrap grid grid-cols-1 gap-10 py-24 max-md:hidden md:grid-cols-2 lg:gap-16">
           <div>
             <h2 className="text-4xl leading-[1.05] sm:text-5xl">{words('home.more.title')}</h2>
@@ -217,9 +214,9 @@ export function Home() {
             ))}
           </div>
         </section>
-        )}
+        ),
 
-        {linked('/waitlist/') && (
+    waitlist: linked('/waitlist/') && (
         <section aria-labelledby="waitlist" className="px-3 pt-3 sm:px-5 sm:pt-5 md:pb-24">
           <div className="rounded-3xl bg-amber py-6 text-ink sm:py-16">
             <div className="wrap grid grid-cols-1 gap-4 md:grid-cols-2 md:items-center md:gap-12">
@@ -227,13 +224,16 @@ export function Home() {
                 <h2 id="waitlist" className="text-2xl leading-[1.05] sm:text-5xl">{words('waitlist.title')}</h2>
                 <p className="mt-2 max-w-md text-pretty sm:mt-4 sm:text-lg">{words('waitlist.intro')}</p>
               </div>
-              <WaitlistForm />
+              <div>
+                <WaitlistForm />
+                <NotifyButton className="mt-3 flex min-h-11 cursor-pointer items-center gap-2 text-left font-semibold underline underline-offset-4" />
+              </div>
             </div>
           </div>
         </section>
-        )}
+        ),
 
-        {linked('/events/') && nextEvents.length > 0 && (
+    events: linked('/events/') && nextEvents.length > 0 && (
           <section className="wrap grid grid-cols-1 gap-3 pt-10 sm:gap-10 sm:pb-24 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-16">
             <div className="max-md:flex max-md:items-center max-md:justify-between">
               <h2 className="text-2xl leading-[1.05] sm:text-5xl">{words('home.events.title')}</h2>
@@ -244,9 +244,9 @@ export function Home() {
             </div>
             <EventList events={nextEvents} />
           </section>
-        )}
+        ),
 
-        {show('verse') && (
+    verse: show('verse') && (
         <section className="bg-tint py-28 max-md:hidden">
           <figure className="wrap text-center">
             <blockquote className="mx-auto max-w-4xl font-display text-3xl leading-tight font-bold tracking-tight text-balance sm:text-5xl">
@@ -255,9 +255,9 @@ export function Home() {
             <figcaption className="mt-6 text-lg text-slate">{words('home.verse.source')}</figcaption>
           </figure>
         </section>
-        )}
+        ),
 
-        {show('contact') && (
+    contact: show('contact') && (
         <section id="contact" className="wrap grid grid-cols-1 items-center gap-10 py-24 max-md:hidden md:grid-cols-2 lg:gap-16">
           <div>
             <h2 className="text-4xl leading-[1.05] sm:text-5xl">{words('home.contact.title')}</h2>
@@ -280,7 +280,16 @@ export function Home() {
             {(['instagram', 'facebook', 'tiktok'] as const).map((brand) => contact[brand] && <ContactLink key={brand} href={contact[brand]} icon={<BrandLogo brand={brand} className="size-10" />} label={brandName(brand)} value="Follow us" />)}
           </div>
         </section>
-        )}
+        ),
+  }
+
+  return (
+    <>
+        <div id="hero">
+          <PassageHero play={play} />
+        </div>
+
+        {[...new Set([...words('home.order').split(','), ...Object.keys(parts)])].map((name) => <Fragment key={name}>{parts[name]}</Fragment>)}
     </>
   )
 }

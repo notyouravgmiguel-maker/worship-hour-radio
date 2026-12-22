@@ -8,6 +8,14 @@ export type Music = { id: number; at: number; track: number; seconds: number; lo
 export type Changes = { start: number; end: number; cuts: Span[]; music: Music[] }
 export type Piece = ({ kind: 'voice' } & Span) | { kind: 'music'; music: Music }
 
+/** A name for a track from its file: "someone-piano-worship-184108.mp3" is how Pixabay calls its music */
+export function trackDetails(file: string) {
+  const plain = file.replace(/\.\w+$/, '')
+  const [, artist, title, number] = plain.match(/^([a-z0-9_]+)-(.+)-(\d{5,7})$/) ?? []
+  const name = (title ?? plain).replace(/[-_]+/g, ' ').trim()
+  return { name: (name.charAt(0).toUpperCase() + name.slice(1)).slice(0, 150), ...(number && { licence: `Pixabay Content License, by ${artist}, track ${number} on pixabay.com/music` }) }
+}
+
 const STEP = 0.05
 const rms = (data: Float32Array, from: number, to: number) => {
   let sum = 0

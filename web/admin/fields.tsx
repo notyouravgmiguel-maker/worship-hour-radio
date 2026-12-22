@@ -3,9 +3,13 @@ import { lazy, Suspense, useEffect, useId, useState, type ReactNode } from 'reac
 import { brandName, type Brand } from '../src/components/BrandLogo'
 import { asset, clock } from '../src/lib'
 import { niceDate, rowsOf, stationNow, upload, useLoad, type Row } from './api'
+import { trackDetails } from './mix'
 import type { Field } from './sections'
 
 const Studio = lazy(() => import('./Studio')) // with its MP3 maker, only for who edits
+
+/** What a file box takes. Tablets hide some of them when only audio/* is named */
+export const sounds = 'audio/*,.mp3,.m4a,.aac,.wav,.flac,.ogg,.oga,.opus,.webm,.mp4,.aif,.aiff'
 
 type Props = {
   field: Field
@@ -92,7 +96,7 @@ function FileBox({ accept, icon, text, send, setBusy, describedBy }: { accept: s
         className={`relative flex min-h-24 cursor-pointer items-center justify-center gap-3 overflow-hidden rounded-2xl border-2 border-dashed p-4 text-center text-lg font-semibold transition-colors has-focus-visible:outline-3 has-focus-visible:outline-(--focus) ${over ? 'border-fg bg-amber text-ink' : 'border-slate bg-tint hover:bg-line/50'}`}
       >
         {part !== undefined && <span aria-hidden className="absolute inset-y-0 left-0 w-full origin-left bg-amber/60 transition-transform" style={{ transform: `scaleX(${part})` }} />}
-        <span className="relative flex items-center gap-3">{icon} <span role={part === undefined ? undefined : 'status'}>{part === undefined ? text : `Sending… ${Math.round(part * 100)}%`}</span></span>
+        <span className="relative flex items-center gap-3">{icon} <span role={part === undefined ? undefined : 'status'}>{part === undefined ? text : `Working… ${Math.round(part * 100)}%`}</span></span>
         <input
           type="file"
           accept={accept}
@@ -182,18 +186,25 @@ export function PhotoField({ field, value, onChange, setBusy }: { field: Field; 
 
 function AudioField({ field, row, set, setBusy }: Props) {
   const [editing, setEditing] = useState<{ file: File; done: (made?: File) => void }>()
+  const [sent, setSent] = useState(false)
   const edit = (file: File) =>
     new Promise<File | undefined>((done) => setEditing({ file, done })).finally(() => setEditing(undefined))
 
   async function send(file: File, progress: (part: number) => void) {
     // Browsers do not agree on what to call an M4A
     const type = { mp3: 'audio/mpeg', m4a: 'audio/mp4', mpeg: 'audio/mpeg', mp4: 'audio/mp4', 'x-m4a': 'audio/mp4' }[file.name.match(/\.(mp3|m4a)$/i)?.[1].toLowerCase() ?? file.type.replace('audio/', '')]
-    if (/wav/i.test(file.name.slice(-4) + file.type)) throw new Error(field.editor ? 'This is a WAV: too big for phones. Choose it under “Edit a recording first”, which makes an MP3 of it.' : 'This is a WAV: too big for phones. Use an MP3 or M4A.')
-    if (!type) throw new Error('Use an MP3 or M4A recording.')
-    const local = URL.createObjectURL(file)
+    let sending = progress
+    let recording = file
+    if (!type) { // phones and podcast apps do not play the others, or they are too big
+      const { toMp3 } = await import('./mp3')
+      recording = await toMp3(file, (part) => progress(part / 2))
+      sending = (part) => progress(0.5 + part / 2)
+    }
+    const local = URL.createObjectURL(recording)
     try {
       const seconds = await lengthOf(local)
-      set({ audio: await upload(new Blob([file], { type }), file.name, progress), bytes: file.size, seconds })
+      set({ audio: await upload(new Blob([recording], { type: type ?? recording.type }), recording.name, sending), bytes: recording.size, seconds, ...(field.names && !row.name && trackDetails(file.name)) })
+      setSent(true)
     } finally {
       URL.revokeObjectURL(local)
     }
@@ -211,12 +222,12 @@ function AudioField({ field, row, set, setBusy }: Props) {
     <div className="mt-2">
       {row.audio && (
         <div className="mb-3 rounded-2xl bg-tint p-4">
-          <audio controls preload="none" src={asset(row.audio)} className="w-full" />
-          <p className="mt-2 text-slate">It lasts {clock(row.seconds ?? 0)}. Press play to check it is the right one.</p>
+          <audio controls preload="metadata" src={asset(row.audio)} className="w-full" />
+          <p className="mt-2 text-slate">{sent && <strong className="text-fg">It is here. Press Save to keep it. </strong>}It lasts {clock(row.seconds ?? 0)}. Press play to check it is the right one.</p>
         </div>
       )}
       <FileBox
-        accept="audio/*,.mp3,.m4a" // tablets hide an M4A when only its type is named
+        accept={sounds}
         icon={<FileAudio size={26} aria-hidden />}
         text={row.audio ? 'Choose another recording' : 'Choose a recording'}
         describedBy="recording-hint"
@@ -225,12 +236,12 @@ function AudioField({ field, row, set, setBusy }: Props) {
       />
       {field.editor && (
         <div className="mt-3">
-          <FileBox accept="audio/*,.mp3,.m4a,.wav" icon={<Scissors size={26} aria-hidden />} text="Edit a recording first: cut it, add music" setBusy={setBusy} send={editFirst} />
+          <FileBox accept={sounds} icon={<Scissors size={26} aria-hidden />} text="Edit a recording first: cut it, add music" setBusy={setBusy} send={editFirst} />
           {row.audio && <EditThis get={editThis} edit={editFirst} setBusy={setBusy} />}
         </div>
       )}
       {editing && <Suspense><Studio {...editing} /></Suspense>}
-      <p id="recording-hint" className="mt-2 text-slate">Straight from Dolby On works. Keep this page open until it is finished.</p>
+      <p id="recording-hint" className="mt-2 text-slate">MP3, M4A, WAV, FLAC, OGG and more. What phones cannot play becomes an MP3 by itself. Keep this page open until it is finished.</p>
       <details className="mt-3">
         <summary className="inline-block min-h-11 cursor-pointer py-2 font-semibold text-slate">It is already on the internet</summary>
         {/* The podcast feed needs the size, and only an uploaded file tells it */}

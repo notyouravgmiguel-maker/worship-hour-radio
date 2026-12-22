@@ -1,10 +1,10 @@
 import { ArrowLeft } from 'lucide-react'
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Link, Navigate, useSearchParams } from 'react-router'
 import { BrandLogo } from '../components/BrandLogo'
 import { Logo } from '../components/Logo'
 import { waitlist, WaitlistForm } from '../components/WaitlistForm'
-import { isOpen, programmes, words } from '../content'
+import { isOpen, linked, programmes, words } from '../content'
 import { asset } from '../lib'
 
 /** A yellow poster, without the site's menu. The needle at the bottom tunes in as the email is typed. */
@@ -71,6 +71,7 @@ export function Waitlist({ closed }: { closed?: boolean }) {
   const button = 'pill mt-6 min-h-14 bg-ink px-8 text-lg text-white hover:bg-white hover:text-ink aria-disabled:opacity-60'
   const problem = <p role="alert" className="mb-4 rounded-xl bg-ink p-4 font-semibold text-white empty:hidden">{error}</p>
 
+  if (!closed && !confirm && !leave && !linked('/waitlist/')) return <Navigate to="/" replace />
   // Leaving takes a press: some mail programs open every link by themselves
   if (leave && state !== 'done') {
     return (

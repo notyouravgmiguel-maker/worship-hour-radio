@@ -61,3 +61,14 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(fresh(request))
   }
 })
+
+// Notifications: api/push.php sends { title, body, link }
+self.addEventListener('push', (event) => {
+  const { title, body, link } = event.data.json()
+  event.waitUntil(self.registration.showNotification(title, { body, icon: HOME + 'icon-192.png', badge: HOME + 'icon-192.png', tag: link, data: link }))
+})
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  event.waitUntil(self.clients.openWindow(event.notification.data))
+})

@@ -91,6 +91,13 @@ Fixed from the same test: the first screen says what the site is, each hero butt
 - [x] Testimonies only from real people who agreed to be on the website
 - [x] Emails through PHPMailer, Resend and Gmail, you choose which goes first for quick emails and for news: new episodes and events to the waitlist, event answers, new messages to the team (`api/mail.php`, `api/send-mail.php`)
 - [x] Emails with a picture that leads to the page, and the social links
+- [x] Your own mailbox (any SMTP server) as a third way to send, set up in the admin
+- [x] Reminder email the day before an event, once, to who is coming
+- [x] Notifications on phones and computers: news for listeners, messages for the team
+- [x] Add and take off other admins (**Team**), each with a link to choose a password
+- [x] Waitlist switch on the Waitlist page, brand colours, a message at the top, and the order of the home page
+- [x] WAV, FLAC, OGG, OPUS, AAC and WEBM become an MP3 in the browser when they are uploaded
+- [ ] Try notifications on a real phone, once the site is live
 - [ ] Resend domain and key, Gmail app password, and the every-minute cron job (docs/DEPLOY.md, "Setting up email")
 - [x] Backup script (`api/backup.php`)
 - [ ] Add its cron job on cPanel

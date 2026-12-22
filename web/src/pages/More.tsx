@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { BrandLogo, brandName } from '../components/BrandLogo'
 import { Logo } from '../components/Logo'
+import { NotifyButton } from '../components/NotifyButton'
 import { useTheme } from '../components/ThemeToggle'
 import { contact, linked, platforms, words } from '../content'
 import { listenOn } from '../lib'
@@ -54,6 +55,7 @@ export function More() {
       {!installed() && !prompt && apple && (
         <p className="mt-6 rounded-2xl bg-amber p-4 text-ink"><strong className="block text-lg">Put it on your home screen</strong>In Safari, tap the Share button, then “Add to Home Screen”.</p>
       )}
+      <NotifyButton className="mt-6 flex min-h-15 w-full cursor-pointer items-center gap-4 rounded-2xl bg-tint px-5.5 py-2 text-left text-lg font-semibold transition-colors hover:bg-line/40" />
       {['/testimony/', '/prayer/', '/journey/', '/waitlist/'].some(linked) && (
       <Group title="Take part">
         {linked('/testimony/') && <Row to="/testimony/" icon={<PenLine size={24} />} label={words('testimony.title')} />}

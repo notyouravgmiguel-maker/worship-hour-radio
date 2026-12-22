@@ -426,6 +426,95 @@ try {
     same(false, strpos(json_encode($bell), str_repeat('b', 32)), 'without secrets');
     $db->exec('DELETE FROM events WHERE id = 900');
 
+    // The team
+    forget_tries();
+    unlink("$folder/email.json");
+    $db->exec('DELETE FROM emails; DELETE FROM pushes');
+    $team = fn(?array $body = null, ?string $who = null) => call('api/team.php', $body, $who ?? $second);
+    same([401, 401, 405], [$team(null, '')[0], $team(['email' => 'x@example.com'], '')[0], 405], 'not for strangers');
+    same([400, 400, 409, 404, 400], [$team(['email' => 'x'])[0], $team(['email' => ['x']])[0], $team(['email' => $team()[1]['admins'][0]['email']])[0], $team(['id' => 9999, 'delete' => true])[0], $team(['id' => $team()[1]['admins'][0]['id']])[0]], 'not right');
+    [$status, $added] = $team(['email' => ' Helper@Example.com ']);
+    preg_match('~admin/#invite=([0-9a-f]{64})$~', $added['link'], $m);
+    $invite = $m[1];
+    $helper = array_values(array_filter($added['admins'], fn($a) => $a['email'] === 'helper@example.com'))[0];
+    same([200, false, false, false], [$status, $helper['joined'], $helper['me'], $added['emailed']], 'invited, and the link is there without email');
+    $come = fn(array $body) => call('api/session.php', $body);
+    same([401, 401], [$come(['email' => 'helper@example.com', 'password' => ''])[0], $come(['email' => 'helper@example.com', 'password' => 'nobody'])[0]], 'no way in without choosing a password');
+    same([403, 403, 400], [$come(['invite' => 'x', 'password' => 'long enough 1'])[0], $come(['invite' => ['x'], 'password' => 'long enough 1'])[0], $come(['invite' => $invite, 'password' => 'short'])[0]], 'a wrong link, and a short password');
+    $in = $come(['invite' => $invite, 'password' => 'long enough 1', 'email' => 'me@example.com']);
+    same([200, 'helper@example.com', 403], [$in[0], $in[1]['email'], $come(['invite' => $invite, 'password' => 'long enough 2'])[0]], 'only for the invited one, and once');
+    $helping = cookie($in);
+    same([200, 400], [$team(null, $helping)[0], $team(['id' => $helper['id'], 'delete' => true], $helping)[0]], 'the helper is in, and cannot take themself off');
+    forget_tries();
+    $again = $team(['id' => $helper['id'], 'link' => true])[1]['link'];
+    same(200, $come(['email' => 'helper@example.com', 'password' => 'long enough 1'])[0], 'the old password works until the new link is used');
+    $db->exec("UPDATE admins SET invite_until = NOW() - INTERVAL 1 MINUTE WHERE email = 'helper@example.com'");
+    same(403, $come(['invite' => substr($again, -64), 'password' => 'long enough 3'])[0], 'too late');
+    same([200, 401], [$team(['id' => $helper['id'], 'delete' => true])[0], $team(null, $helping)[0]], 'taken off and signed out');
+
+    // Any other mailbox
+    same([400, 400, 400], [$email(['smtp_host' => 'x'])[0], $email(['smtp_host' => 'a_b.com'])[0], $email(['smtp_port' => '25'])[0]], 'a server that is not right');
+    [$status, $set] = $email(['smtp_host' => 'mail.example.org', 'smtp_port' => '587', 'smtp_user' => 'hello@example.org', 'smtp_password' => 'with a space']);
+    same([200, ['Mailbox'], true, false], [$status, $set['senders'], $set['has_smtp_password'], strpos(json_encode($set), 'with a space')], 'my own mailbox');
+    same(['hello@example.org', ''], [($t = $email(['test' => true])[1]['tests'][0])['error'] === '' ? send_mail()[1][0]['by'] : $t['error'], $t['error']], 'sends');
+    same(['Mailbox', 'Gmail'], $email(['gmail_user' => 'us@gmail.com', 'gmail_password' => 'abcd efgh ijkl mnop', 'news_first' => 'Mailbox', 'quick_first' => 'Mailbox'])[1]['senders'], 'and can go first');
+
+    // Reminders
+    $db->exec("DELETE FROM emails; DELETE FROM subscribers; UPDATE messages SET told = 1; UPDATE guests SET told = 1; UPDATE episodes SET pushed = 1; UPDATE events SET pushed = 1, reminded = 1, announced = 1;
+        INSERT INTO events (id, name, date, text, place, signup, announced, pushed) VALUES (901, 'Soon', CURDATE(), 'x', 'City Hall', 1, 1, 1), (902, 'Later', CURDATE() + INTERVAL 5 DAY, 'x', '', 1, 1, 1);
+        INSERT INTO guests (event_id, name, email, people, coming, token, signed_at, emailed_at, told) VALUES
+        (901, 'Eni', 'yes@example.com', 1, 1, REPEAT('1', 32), NOW() - INTERVAL 3 DAY, NOW(), 1), (901, 'Ola', 'no@example.com', 1, 0, REPEAT('2', 32), NOW() - INTERVAL 3 DAY, NOW(), 1),
+        (902, 'Ada', 'later@example.com', 1, 1, REPEAT('3', 32), NOW() - INTERVAL 3 DAY, NOW(), 1)");
+    [$said, $mails] = send_mail();
+    same(['', [['yes@example.com', 'Today: Soon']], []], [$said, array_map(fn($m) => [$m['to'], $m['subject']], $mails), send_mail()[1]], 'only who comes, only near the day, only once');
+    same(true, strpos($mails[0]['text'], 'events/?me=' . str_repeat('1', 32)) !== false, 'with a way to say no after all');
+    same([200, 0], [$save('events&id=901', ['date' => '2031-01-01'])[0], (int) $db->query('SELECT reminded FROM events WHERE id = 901')->fetchColumn()], 'another day, another reminder');
+
+    // Notifications. The first check is the worked example in RFC 8291.
+    require dirname(__DIR__) . '/public/api/push.php';
+    $public = raw64('BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8');
+    $theirs = 'BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4';
+    $pem = "-----BEGIN EC PRIVATE KEY-----\n" . chunk_split(base64_encode(hex2bin('30770201010420') . raw64('yfWPiYE-n46HLnH0KqZOF1fJJU3MYrct3AELtAQ-oRw') . hex2bin('a00a06082a8648ce3d030107a144034200') . $public), 64, "\n") . "-----END EC PRIVATE KEY-----\n";
+    same('DGv6ra1nlYgDCS1FRnbzlwAAEABBBP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A_yl95bQpu6cVPTpK4Mqgkf1CXztLVBSt2Ks3oZwbuwXPXLWyouBWLVWGNWQexSgSxsj_Qulcy4a-fN',
+        url64(encrypt_push('When I grow up, I want to be a watermelon', raw64($theirs), raw64('BTBZMqHH6r4Tts7J_aSIgg'), openssl_pkey_get_private($pem), raw64('DGv6ra1nlYgDCS1FRnbzlw'))), 'sealed as the standard says');
+    forget_tries();
+    $db->exec('DELETE FROM emails; DELETE FROM pushes');
+    $key = call('api/device.php')[1]['key'];
+    same([65, $key], [strlen(raw64($key)), call('api/device.php')[1]['key']], 'one key, always the same');
+    $phone = fn(string $id, array $more = [], string $who = '') => call('api/device.php', $more + ['endpoint' => "https://fcm.googleapis.com/push/$id", 'keys' => ['p256dh' => $theirs, 'auth' => 'BTBZMqHH6r4Tts7J_aSIgg']], $who)[0];
+    same([400, 400, 400, 400, 401], [$phone('x', ['endpoint' => 'https://evil.example/fcm.googleapis.com/']), $phone('x', ['endpoint' => 'https://fcm.googleapis.com.evil.example/']), $phone('x', ['endpoint' => 'http://127.0.0.1/']), $phone('x', ['keys' => ['p256dh' => 'x', 'auth' => 'x']]), $phone('x', ['team' => true])], 'no strange addresses, no strangers on the team');
+    same([200, 200, 200, 200], [$phone('one'), $phone('one'), $phone('gone'), $phone('boss', ['team' => true], $second)], 'saying yes');
+    $heard = function () use ($folder) {
+        $lines = file("$folder/pushed.txt", FILE_IGNORE_NEW_LINES) ?: [];
+        file_put_contents("$folder/pushed.txt", '');
+        return array_map(fn($line) => substr(explode(' ', $line)[0], 6), $lines);
+    };
+    file_put_contents("$folder/pushed.txt", '');
+    $db->exec("INSERT INTO events (id, name, date, text, signup) VALUES (903, 'Praise', '2030-01-01', 'x', 1)");
+    send_mail();
+    $first = $heard();
+    sort($first);
+    send_mail();
+    same([['gone', 'one'], [], 2, 0], [$first, $heard(), (int) $db->query('SELECT COUNT(*) FROM devices')->fetchColumn(), (int) $db->query('SELECT COUNT(*) FROM pushes')->fetchColumn()], 'listeners hear of the event once, and the phone that is gone is forgotten');
+    call('forms/submit.php', ['form' => 'prayer', 'message' => 'Secret words']);
+    same(false, strpos(json_encode($db->query('SELECT * FROM pushes')->fetchAll()), 'Secret'), 'not what they wrote');
+    send_mail();
+    same(['boss'], $heard(), 'the team hears that someone wrote');
+    $save('words&id=' . $db->query("SELECT id FROM words WHERE name = 'feature.push'")->fetchColumn(), ['value' => 'off']);
+    $db->exec("INSERT INTO events (id, name, date, text, signup) VALUES (904, 'Quiet', '2030-01-01', 'x', 1)");
+    send_mail();
+    same([[], 200, 200, 0], [$heard(), $phone('one', ['off' => true]), $phone('boss', ['off' => true, 'team' => true]), (int) $db->query('SELECT COUNT(*) FROM devices')->fetchColumn()], 'switched off, and saying no');
+    $db->exec('DELETE FROM events WHERE id > 900; DELETE FROM emails; DELETE FROM pushes; UPDATE messages SET told = 1; UPDATE words SET value = \'\' WHERE name = \'feature.push\'');
+
+    // Colours, the order of the home page, and the waitlist's own switch
+    $word = fn(string $name, $value) => $save('words&id=' . $db->query("SELECT id FROM words WHERE name = '$name'")->fetchColumn(), ['value' => $value])[0];
+    same([200, 400, 400, 200, 400], [$word('look.main', '#ff8800'), $word('look.main', 'red'), $word('look.dark', '#000;}'), $word('home.order', 'episodes,listen'), $word('home.order', '<b>')], 'looks');
+    same('#ff8800', call('api/content.php')[1]['words']['look.main'] ?? '', 'the site gets them');
+    $save('words&id=' . $db->query("SELECT id FROM words WHERE name = 'site.open'")->fetchColumn(), ['value' => 'on']);
+    same([200, 409, 200], [$word('feature.waitlist', 'off'), $join(['email' => 'late@example.com']), $word('feature.waitlist', 'on')], 'nobody joins a waitlist that is off');
+    $db->exec("UPDATE words SET value = '#f4b613' WHERE name = 'look.main'");
+    unlink("$folder/email.json");
+
     // Music for the breaks, and the podcast's own words
     $track = ['name' => 'Morning', 'audio' => 'https://media.example.com/audio/m.mp3', 'bytes' => 5, 'seconds' => 90, 'licence' => 'https://pixabay.com/music/x'];
     same([401, 400, 201], [call('api/admin.php?list=tracks')[0], $save('tracks', ['licence' => ''] + $track)[0], $save('tracks', $track)[0]], 'music needs its licence');

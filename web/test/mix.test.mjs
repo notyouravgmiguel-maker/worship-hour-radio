@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { lasts, loudness, pieces, quiet, render, suggest } from '../admin/mix.ts'
+import { lasts, loudness, pieces, quiet, render, suggest, trackDetails } from '../admin/mix.ts'
 
 const rate = 1000
 /** [[seconds, loudness], ...] as a buzz */
@@ -52,4 +52,9 @@ test('the sound: right length, music as loud as the voice, repeated when short, 
   const loud = whole(render(list, sound([[20, 0.9]]), new Map([[7, sound([[3, 0.8]])]])))
   assert.ok(loud.every((v) => Math.abs(v) <= 0.96))
   assert.equal([...render(list, voice, new Map([[7, sound([[3, 0.8]], 2)]]))][0].length, 2) // stereo music keeps both sides
+})
+
+test('a track gets its name from its file', () => {
+  assert.deepEqual(trackDetails('jonathan_diazpro-piano-worship-184108.mp3'), { name: 'Piano worship', licence: 'Pixabay Content License, by jonathan_diazpro, track 184108 on pixabay.com/music' })
+  assert.deepEqual(trackDetails('My own_song.wav'), { name: 'My own song' })
 })

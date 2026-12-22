@@ -2,7 +2,9 @@ import { Bell, CalendarCheck, CalendarX, MailOpen, Search, TriangleAlert, UserPl
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router'
 import { load, save } from '../src/lib'
+import { canNotify, notified, notify } from '../src/push'
 import { niceDate, rowsOf, type Overview } from './api'
+import { Switch } from './fields'
 import { Badge } from './Shell'
 import { section, sections, type Section } from './sections'
 
@@ -49,6 +51,8 @@ function news({ kind, what, who, about }: Overview['recent'][number]) {
 export function Alerts({ overview: o }: { overview?: Overview }) {
   const [open, setOpen] = useState(false)
   const [seen, setSeen] = useState(() => load('admin-seen', ''))
+  const [trouble, setTrouble] = useState('')
+  const [phone, setPhone] = useState(() => notified('team'))
   const fresh = o?.recent.filter((r) => r.at > seen).length ?? 0
   const wrong = o ? [
     o.email_ready && !o.timer_ready && 'Emails are waiting: the email timer is not running.',
@@ -62,6 +66,15 @@ export function Alerts({ overview: o }: { overview?: Overview }) {
     }
     setOpen(false)
   }
+  async function changePhone(on: boolean) {
+    setTrouble('')
+    try {
+      await notify('team', on)
+      setPhone(on)
+    } catch (problem) {
+      setTrouble((problem as Error).message)
+    }
+  }
   return (
     <>
       <button type="button" onClick={() => setOpen(true)} aria-label={count ? `What is new: ${count}` : 'What is new'} className={round}>
@@ -69,6 +82,8 @@ export function Alerts({ overview: o }: { overview?: Overview }) {
         {count > 0 && <span aria-hidden className="absolute -top-0.5 -right-0.5 grid h-6 min-w-6 place-items-center rounded-full bg-[#dc2626] px-1.5 text-sm font-bold text-white">{count > 19 ? '20+' : count}</span>}
       </button>
       <Sheet title="What is new" open={open} close={close}>
+        {canNotify() && <div className="mt-3"><Switch label="Notify me on this device" hint="When someone writes or answers about an event." on={phone} change={changePhone} /></div>}
+        <p role="alert" className="mt-2 font-semibold empty:hidden">{trouble}</p>
         <ul className="mt-2 divide-y divide-line">
           {wrong.map((text) => <li key={text}><Link to="/email" className="flex min-h-14 items-center gap-3 py-3 text-lg font-semibold"><TriangleAlert size={22} aria-hidden className="shrink-0 text-[#b45309]" /> {text}</Link></li>)}
           {o?.recent.map((r) => {
@@ -99,7 +114,7 @@ async function everything(): Promise<Hit[]> {
     ...sections.filter((s) => s.list && s.list !== 'site').map(async (of) => (await rowsOf(of.list!)).map((r) => ({ of, title: of.title!(r), more: String(r.notes ?? r.text ?? r.reading ?? r.minister ?? ''), to: of.fields ? `/${of.path}/${r.id}` : `/${of.path}` }))),
     rowsOf('messages').then((rows) => rows.map((r) => ({ of: section('messages'), title: r.name || 'A message', more: r.message, to: '/messages' }))),
     rowsOf('guests').then((rows) => rows.map((r) => ({ of: section('events'), title: r.name, more: `${r.coming ? 'Coming' : 'Not coming'} • ${r.email} ${r.phone}`, to: `/events/${r.event_id}/guests` }))),
-    rowsOf('words').then((rows) => rows.map((r) => (r.kind === 'switch' ? { of: section('switches'), title: r.label, more: '', to: '/switches' } : { of: section('words'), title: r.label, more: r.kind === 'text' ? r.value : r.page, to: `/words/${encodeURIComponent(r.page)}` }))),
+    rowsOf('words').then((rows) => rows.map((r) => (['switch', 'order'].includes(r.kind) ? { of: section('switches'), title: r.label, more: '', to: '/switches' } : { of: section('words'), title: r.label, more: r.kind === 'text' ? r.value : r.page, to: `/words/${encodeURIComponent(r.page)}` }))),
   ])
   return [...sections.map((of) => ({ of, title: of.name, more: of.hint, to: `/${of.path}` })), ...lists.flatMap((l) => (l.status === 'fulfilled' ? l.value : []))]
 }

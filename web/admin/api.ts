@@ -59,7 +59,6 @@ export function useLoad<T>(load: () => Promise<T>, deps: unknown[] = []) {
   return { data, setData, error, reload }
 }
 
-/** Sends a file straight to the storage and gives its address back */
 /** Sends one part. fetch cannot tell how far an upload is */
 const send = (form: FormData, onProgress: (bytes: number) => void) =>
   new Promise<{ url?: string; copied?: boolean | null }>((done, fail) => {

@@ -1,3 +1,4 @@
+import { X } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { createBrowserRouter, Outlet, ScrollRestoration, useLocation, useNavigationType, useOutletContext, useSearchParams } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
@@ -5,8 +6,8 @@ import { OutlineFooter } from '@/components/ui/outline-footer'
 import { Dock, tabOf } from './components/Dock'
 import { Header } from './components/Header'
 import { Player, savePosition } from './components/Player'
-import { isOpen, linked, type Episode } from './content'
-import { asset, load } from './lib'
+import { isOpen, linked, paint, words, type Episode } from './content'
+import { asset, load, save } from './lib'
 import { About } from './pages/About'
 import { BiblePlan } from './pages/BiblePlan'
 import { EpisodePage } from './pages/EpisodePage'
@@ -27,6 +28,8 @@ export const usePlayer = () => useOutletContext<PlayerControls>()
 const preview = !isOpen() && load('preview', false)
 const closed = !isOpen() && !preview
 
+paint()
+
 /** All there is before the website opens: the waitlist, and the links in emails about an event */
 function Soon() {
   const [params] = useSearchParams()
@@ -42,6 +45,7 @@ function Layout() {
   const { pathname } = useLocation()
   const back = useNavigationType() === 'POP'
   const shown = useRef(pathname)
+  const [banner, setBanner] = useState(words('feature.banner') === 'on' && load('banner-closed', '') !== words('banner.text'))
   const poster = closed || pathname.startsWith('/waitlist') // stands on its own, but the sound keeps playing
 
   useLayoutEffect(() => {
@@ -96,8 +100,19 @@ function Layout() {
         Skip to content
       </a>
       {preview && !poster && <p className="pointer-events-none fixed inset-x-0 top-[calc(4.5rem+env(safe-area-inset-top))] z-30 mx-auto w-fit rounded-full bg-amber px-4 py-1.5 text-sm font-semibold text-ink shadow-lg md:top-24">Not open yet. Only you see this.</p>}
-      {!poster && <Header current={current} playingSlug={playing ? current?.slug : undefined} toggle={toggle} />}
-      <main ref={main} id="main" tabIndex={-1} className={`overflow-x-clip outline-none ${poster ? '' : 'max-md:min-h-svh max-md:pb-(--bottom)'}`}>
+      {!poster && (
+        <Header current={current} playingSlug={playing ? current?.slug : undefined} toggle={toggle}>
+          {banner && (
+            <div className="flex h-12 items-center gap-2 bg-amber pl-5 text-ink sm:pl-12">
+              <p className="line-clamp-2 flex-1 text-sm leading-tight font-semibold sm:text-base">
+                {words('banner.text')} {words('banner.link') && <a href={asset(words('banner.link'))} className="whitespace-nowrap underline underline-offset-2">See more</a>}
+              </p>
+              <button type="button" onClick={() => { save('banner-closed', words('banner.text')); setBanner(false) }} aria-label="Close this message" className="grid size-12 shrink-0 cursor-pointer place-items-center"><X size={20} aria-hidden /></button>
+            </div>
+          )}
+        </Header>
+      )}
+      <main ref={main} id="main" tabIndex={-1} className={`overflow-x-clip outline-none ${poster ? '' : `max-md:min-h-svh max-md:pb-(--bottom) ${banner && pathname !== '/' ? 'pt-12' : ''}`}`}>
         <Outlet context={{ playingSlug: playing ? current?.slug : undefined, toggle } satisfies PlayerControls} />
       </main>
       {!poster && <OutlineFooter />}
@@ -125,7 +140,7 @@ const router = createBrowserRouter(
         linked('/testimony/') && { path: '/testimony', element: <FormPage key="testimony" kind="testimony" /> },
         linked('/prayer/') && { path: '/prayer', element: <FormPage key="prayer" kind="prayer" /> },
         linked('/journey/') && { path: '/journey', element: <FormPage key="journey" kind="journey" /> },
-        linked('/waitlist/') && { path: '/waitlist', element: <Waitlist /> },
+        { path: '/waitlist', element: <Waitlist /> }, // also when it is off: the links in our emails lead here
         { path: '*', element: <NotFound /> },
       ].filter((route) => route !== false),
     },

@@ -28,6 +28,7 @@ CREATE TABLE episodes (
   published    TINYINT(1)   NOT NULL DEFAULT 0,
   published_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Nigerian time. In the future, it waits until then',
   announced    TINYINT(1)   NOT NULL DEFAULT 0 COMMENT 'The waitlist got its email. Set to 1 before publishing to send none',
+  pushed       TINYINT(1)   NOT NULL DEFAULT 0 COMMENT 'The phones got their notification',
   KEY latest (published, published_at),
   CONSTRAINT episode_programme FOREIGN KEY (programme_id) REFERENCES programmes (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -42,6 +43,8 @@ CREATE TABLE events (
   link  VARCHAR(500) NOT NULL DEFAULT '',
   signup    TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'People can say on the site that they come',
   announced TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'The waitlist got its email. Only events with signup send one',
+  pushed    TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'The phones got their notification',
+  reminded  TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'Who is coming got the reminder',
   KEY soonest (date)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -148,7 +151,7 @@ CREATE TABLE words (
   name  VARCHAR(50)   NOT NULL UNIQUE COMMENT 'The code looks it up by this. Do not change it',
   page  VARCHAR(50)   NOT NULL,
   label VARCHAR(100)  NOT NULL,
-  kind  ENUM('text', 'photo', 'switch') NOT NULL,
+  kind  ENUM('text', 'photo', 'switch', 'color', 'order') NOT NULL,
   value VARCHAR(1000) NOT NULL DEFAULT '' COMMENT 'A switch is on or off. Empty: back to the original'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -183,7 +186,9 @@ CREATE TABLE emails (
 CREATE TABLE admins (
   id            INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   email         VARCHAR(190) NOT NULL UNIQUE,
-  password_hash VARCHAR(255) NOT NULL
+  password_hash VARCHAR(255) NOT NULL COMMENT 'Empty: invited, has not chosen one yet',
+  invite_hash   CHAR(64)     CHARACTER SET ascii NULL UNIQUE COMMENT 'Of the link to choose a password',
+  invite_until  DATETIME     NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE sessions (
@@ -191,4 +196,27 @@ CREATE TABLE sessions (
   admin_id   INT UNSIGNED NOT NULL,
   expires_at DATETIME     NOT NULL,
   CONSTRAINT session_admin FOREIGN KEY (admin_id) REFERENCES admins (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Phones and computers that said yes to notifications
+CREATE TABLE devices (
+  id            INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  endpoint      VARCHAR(1000) CHARACTER SET ascii NOT NULL,
+  endpoint_hash CHAR(64)      CHARACTER SET ascii NOT NULL UNIQUE,
+  p256dh        VARCHAR(100)  CHARACTER SET ascii NOT NULL,
+  auth          VARCHAR(50)   CHARACTER SET ascii NOT NULL,
+  news          TINYINT(1)    NOT NULL DEFAULT 0 COMMENT 'New episodes and events',
+  admin_id      INT UNSIGNED  NULL COMMENT 'Someone on the team: messages and answers',
+  CONSTRAINT device_admin FOREIGN KEY (admin_id) REFERENCES admins (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Notifications to send. Each is gone once every phone has had it.
+CREATE TABLE pushes (
+  id          INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  audience    ENUM('news', 'team') NOT NULL,
+  title       VARCHAR(150) NOT NULL,
+  body        VARCHAR(300) NOT NULL,
+  link        VARCHAR(500) NOT NULL,
+  last_device INT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Up to here they had it',
+  created_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

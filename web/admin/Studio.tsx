@@ -1,24 +1,12 @@
 import { Music2, Play, Scissors, Sparkles, Trash2, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { createMp3Encoder } from 'wasm-media-encoders'
 import { asset, clock } from '../src/lib'
 import { rowsOf } from './api'
 import { ask } from './ask'
+import { sounds as accepted } from './fields'
 import { lasts, loudness, pieces, quiet, render, suggest, type Changes, type Music, type Piece, type Sound } from './mix'
-
-// Enough for speech and songs in an MP3, and a third less memory than a CD
-const RATE = 32000
-// shortcut: the whole recording is in the memory, an hour is about 900 MB. Longer ones need a program that works in parts.
-const LONGEST = 3600
-
-async function decode(data: ArrayBuffer): Promise<Sound> {
-  const sound = await new OfflineAudioContext(2, 1, RATE).decodeAudioData(data).catch(() => {
-    throw new Error('We cannot open this sound. Use an MP3, M4A or WAV.')
-  })
-  return { rate: RATE, channels: Array.from({ length: Math.min(2, sound.numberOfChannels) }, (_, i) => sound.getChannelData(i)) }
-}
-const breathe = () => new Promise((go) => setTimeout(go))
+import { decode, encode, LONGEST, RATE } from './mp3'
 
 type Track = { id: number; name: string; get: () => Promise<ArrayBuffer> }
 
@@ -137,20 +125,8 @@ export default function Studio({ file, done }: { file: File; done: (made?: File)
     player.current?.pause()
     speaker.current?.source?.stop()
     try {
-      const total = lasts(list)
-      const encoder = await createMp3Encoder()
-      const parts: Uint8Array<ArrayBuffer>[] = []
-      let ready = 0
-      for (const chunk of render(list, voice, await sounds(list))) {
-        if (stopped.current) return
-        if (ready === 0) encoder.configure({ sampleRate: RATE, channels: chunk.length as 1 | 2, bitrate: chunk.length === 2 ? 128 : 96 })
-        parts.push(new Uint8Array(encoder.encode(chunk))) // a copy: the encoder uses its memory again
-        ready += chunk[0].length / RATE
-        setMaking(ready / total)
-        await breathe()
-      }
-      parts.push(new Uint8Array(encoder.finalize()))
-      done(new File(parts, `${file.name.replace(/\.\w+$/, '')}.mp3`, { type: 'audio/mpeg' }))
+      const made = await encode(render(list, voice, await sounds(list)), lasts(list), file.name, setMaking, () => stopped.current)
+      if (made) done(made)
     } catch (problem) {
       setError((problem as Error).message)
       setMaking(undefined)
@@ -242,7 +218,7 @@ export default function Studio({ file, done }: { file: File; done: (made?: File)
                   Use music from this device
                   <input
                     type="file"
-                    accept="audio/*,.mp3,.m4a"
+                    accept={accepted}
                     className="sr-only"
                     onChange={(e) => {
                       const own = e.target.files?.[0]

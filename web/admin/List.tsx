@@ -6,6 +6,7 @@ import { ask, say } from './ask'
 import { pictureUrl } from './fields'
 import type { Section } from './sections'
 import { Top, Waiting } from './Shell'
+import { OneSwitch } from './Words'
 
 /** Any area that is a list: look, search, open one, add one */
 export function List({ of }: { of: Section }) {
@@ -52,6 +53,7 @@ export function List({ of }: { of: Section }) {
       <Top of={of}>
         {!of.fixed && <Link to={`/${of.path}/new`} className="pill bg-amber text-lg text-ink max-sm:w-full"><Plus size={22} aria-hidden /> Add {/^[aeiou]/.test(of.one!) ? 'an' : 'a'} {of.one}</Link>}
       </Top>
+      {list === 'subscribers' && <div className="mt-6"><OneSwitch name="feature.waitlist" label="People can join the waitlist" hint="Off: the page and the form are gone. The website stays the same, and who joined still gets emails." /></div>}
       {rows && rows.length > 8 && (
         <label className="relative mt-6 block">
           <span className="sr-only">Search</span>

@@ -1,5 +1,5 @@
 import { Pause, Play, Search } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router'
 import { KineticMenu } from '@/components/ui/kinetic-menu'
 import type { PlayerControls } from '../App'
@@ -16,8 +16,8 @@ const nav = [
   ['Contact', '/#contact'],
 ].filter(([, to]) => linked(to))
 
-/** current: what is in the player, if anything */
-export function Header({ current, playingSlug, toggle }: { current: Episode | null } & PlayerControls) {
+/** current: what is in the player, if anything. children: goes above the bar */
+export function Header({ current, playingSlug, toggle, children }: { current: Episode | null; children?: ReactNode } & PlayerControls) {
   const episode = current ?? episodes.at(0)
   const Icon = playingSlug ? Pause : Play
   const { pathname } = useLocation()
@@ -33,6 +33,7 @@ export function Header({ current, playingSlug, toggle }: { current: Episode | nu
 
   return (
     <header className={`fixed inset-x-0 top-0 z-20 pt-[env(safe-area-inset-top)] transition-colors duration-150 ${overHero ? '' : 'bg-ink'}`}>
+      {children}
       <div className="flex h-18 items-center justify-between gap-4 px-5 max-md:h-14 sm:pl-12">
         <Link to="/" className="min-w-0">
           <Logo file="logo" label="Worship Hour Radio, home" className="h-auto w-37 max-w-full sm:w-40" />

@@ -34,6 +34,8 @@ Until this is done the site shows its built-in samples, so nothing breaks.
 
 1. **cPanel → MySQL® Databases:** create a database, create a user with a strong password, and add the user to the database with **All Privileges**. cPanel puts your account name in front of both names.
 2. **cPanel → phpMyAdmin:** click the new database on the left, open **Import**, and import [`database/schema.sql`](../database/schema.sql), then [`database/seed.sql`](../database/seed.sql).
+
+   Did you import these before 22 December 2026? Then import only [`database/update-2026-12-22.sql`](../database/update-2026-12-22.sql), once.
 3. **cPanel → File Manager:** in your home folder, next to `public_html` and **not inside it**, create `worship-hour.env`:
 
    ```ini
@@ -49,6 +51,8 @@ Until this is done the site shows its built-in samples, so nothing breaks.
 5. Open `https://yourdomain.com/wrship/admin/`, press **First time here, or forgot your password?**, and fill in the setup code, your email and a password you make up. That is your admin account.
 
 `setup_code` is what lets you make your admin account, and set a new password if you forget it. Empty it (`setup_code = ""`) after you have signed in.
+
+Add other admins under **Team** in the admin. Each gets a link to choose their own password. It works once, for seven days.
 
 ## Uploads
 
@@ -83,14 +87,15 @@ To open a recording that is in the storage in the sound editor, its bucket must 
 
 ## Setting up email
 
-The site writes to people who join the waitlist ("please confirm", then new episodes and events), to people who answer about an event, and to the team when something arrives. Use Resend, Gmail, or both. With both, you choose on the **Email** page which one goes first for quick emails (confirmations, event answers, the team) and which one for news to the whole waitlist. The other one helps when the first cannot send. Quick emails always go before news.
+The site writes to people who join the waitlist ("please confirm", then new episodes and events), to people who answer about an event, and to the team when something arrives. PHPMailer is built in and sends it all, through Gmail, your own mailbox or Resend. One is enough. With more, you choose on the **Email** page which one goes first for quick emails (confirmations, event answers, the team) and which one for news to the whole waitlist. The others help when the first cannot send. Quick emails always go before news.
 
 1. **Resend** (needs your own domain): make an account at resend.com, add your domain under **Domains**, and copy the DNS records it shows into **cPanel → Zone Editor**. When the domain says *Verified*, create an **API key** with *Sending access* only.
 2. **Gmail:** use an account made for the station, not a personal one: people see its address. Turn on **2-Step Verification**, then create an **app password** at myaccount.google.com/apppasswords. A normal password does not work. Gmail stops at roughly 500 emails a day.
-3. In the admin, open **Email**, fill in Gmail, Resend or both, press **Save**, then **Send me a test**. It says what went wrong if it did not work.
+3. **Your own mailbox** (such as hello@yourdomain.com): make it in **cPanel → Email Accounts**, then press **Connect Devices** there for the outgoing server and port.
+4. In the admin, open **Email**, fill in the ones you use, press **Save**, then **Send me a test**. It says what went wrong if it did not work.
 
    If Resend cannot connect, your host may block port 465. Add `resend_port = "2465"` to `worship-hour.env`. If Gmail cannot connect, ask the host to allow outgoing mail to smtp.gmail.com.
-4. In **cPanel → Cron Jobs**, add this every minute (or every five, if your host does not allow it). Nothing is sent without it. The admin's **Email** page shows the exact line for your account, and whether it is running:
+5. In **cPanel → Cron Jobs**, add this every minute (or every five, if your host does not allow it). Nothing is sent without it. The admin's **Email** page shows the exact line for your account, and whether it is running:
 
    ```
    /usr/local/bin/php /home/account/public_html/wrship/api/send-mail.php
@@ -100,10 +105,20 @@ The site writes to people who join the waitlist ("please confirm", then new epis
 - **Pictures and social links:** each news email shows a picture that leads to the page: the episode's cover, or the station's. The social links from **Our station** and **Podcast** are at the bottom. The pictures only show once the site is on the internet.
 - **A new episode is announced within a minute or so of coming out**, and that cannot be undone. To publish without an email, set `announced` to 1 in the `episodes` table first. The samples are never announced.
 - **An event is only announced** when "People can sign up" is on. Its form has a switch to leave the email out.
+- **The day before an event**, from nine in the morning, everyone who said they are coming gets a reminder, once. Switch it off under **On and off**.
 - The keys are kept in `worship-hour-forms/email.json` in your home folder, outside the website. The admin never shows them again. `mail_from`, `resend_key`, `gmail_user` and `gmail_password` in `worship-hour.env` still work; what is saved in the admin wins.
 - Emails that did not go out are tried again for about five days. The reason is in the `emails` table, under `error`.
 - Resend does not tell the site when an address bounces. Look at its dashboard now and then, and delete those addresses from `subscribers`.
 - Never put these keys in the GitHub repository. If one gets out, delete it at Resend or Google and make a new one.
+
+## Notifications on phones and computers
+
+There is nothing to set up. They need `https://` and the same cron job as email, but no email account.
+
+- **Listeners** turn them on under **More**, or next to the waitlist form. They hear about new episodes and events, and the day before an event.
+- **The team** turns them on in the admin, under the bell, on each device. They hear when someone writes or answers about an event.
+- **On an iPhone** they only work after adding the site to the home screen.
+- Our key is made by itself in `worship-hour-forms/push-key.pem`. Keep that file when you move to another host: without it everyone must turn notifications on again.
 
 ## Weekly backup
 

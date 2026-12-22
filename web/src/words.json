@@ -80,5 +80,13 @@
   "waitlist.intro": ["Waitlist", "Text", "text", "Be the first to know when an episode comes out or an event is coming. We only write then, and you can leave at any time."],
   "waitlist.button": ["Waitlist", "Button", "text", "Tell me first"],
   "waitlist.thanks": ["Waitlist", "Heading after joining", "text", "Check your email"],
-  "waitlist.after": ["Waitlist", "Text after joining", "text", "We are sending you an email. Press the button in it to finish. It can take a few minutes, and it may be in your spam folder."]
+  "waitlist.after": ["Waitlist", "Text after joining", "text", "We are sending you an email. Press the button in it to finish. It can take a few minutes, and it may be in your spam folder."],
+  "feature.push": ["Features", "Notifications on phones and computers", "switch", "on"],
+  "send.reminders": ["Features", "Remind people the day before an event they come to", "switch", "on"],
+  "feature.banner": ["Features", "Message at the top of every page", "switch", "off"],
+  "home.order": ["Features", "The order of the home page", "order", "listen,episodes,platforms,about,programmes,testimonies,invite,more,waitlist,events,verse,contact"],
+  "look.main": ["Colours", "Main colour: buttons and highlights", "color", "#f4b613"],
+  "look.dark": ["Colours", "Dark colour: the top bar, the player, and words on the main colour", "color", "#0c1424"],
+  "banner.text": ["Message at the top", "What it says", "text", "We are live tonight at 8. Come and listen with us."],
+  "banner.link": ["Message at the top", "Where it leads: a page here such as events/, or a full link. You can leave it empty", "text", ""]
 }

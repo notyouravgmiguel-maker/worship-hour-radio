@@ -27,7 +27,7 @@ export function useKeepSafe(dirty: boolean) {
 }
 
 /** The big button that stays in sight, with what went wrong above it */
-export function SaveBar({ error, busy, uploading, children }: { error: string; busy: boolean; uploading?: boolean; children?: ReactNode }) {
+export function SaveBar({ error, busy, uploading, dirty, children }: { error: string; busy: boolean; uploading?: boolean; dirty?: boolean; children?: ReactNode }) {
   return (
     <div className="sticky bottom-(--bottom) z-20 -mx-4 mt-8 border-t border-line bg-page px-4 py-3 max-md:mb-2 sm:-mx-8 sm:px-8 md:bottom-0">
       <p role="alert" className="mb-3 rounded-xl border-2 border-fg bg-card p-3 text-lg font-semibold empty:hidden">{error}</p>
@@ -35,6 +35,7 @@ export function SaveBar({ error, busy, uploading, children }: { error: string; b
         <button type="submit" aria-disabled={busy || uploading} className="pill min-h-14 flex-1 bg-amber px-10 text-xl text-ink hover:bg-fg hover:text-page aria-disabled:opacity-60 sm:flex-none">
           {uploading ? 'Wait, still sending the file…' : busy ? 'Saving…' : 'Save'}
         </button>
+        {dirty && !busy && !uploading && <p role="status" className="font-semibold">Not saved yet</p>}
         {children}
       </div>
     </div>
@@ -150,7 +151,7 @@ export function Edit({ of, only }: { of: Section; only?: number }) {
             <div className="grid gap-8 p-5 pt-3">{of.more.map((field) => <FieldRow key={field.name} field={field} {...shared} />)}</div>
           </details>
         )}
-        <SaveBar error={error} busy={busy} uploading={uploads > 0}>
+        <SaveBar error={error} busy={busy} uploading={uploads > 0} dirty={Object.keys(changes).length > 0}>
           {published ? <a href={asset(`episodes/${before.slug}/`)} target="_blank" rel="noreferrer" className="pill border border-slate hover:bg-tint">See it</a> : null}
           {of.list === 'events' && before.signup ? <Link to={`/events/${id}/guests`} className="pill border border-slate hover:bg-tint">Who is coming ({before.coming})</Link> : null}
           {id !== undefined && !of.fixed && <button type="button" onClick={remove} className="pill border border-slate hover:bg-tint"><Trash2 size={18} aria-hidden /> Delete</button>}

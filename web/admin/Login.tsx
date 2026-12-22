@@ -5,8 +5,10 @@ import { asset } from '../src/lib'
 import { call } from './api'
 
 /** Over the page, so nothing that was typed is lost when a sign-in runs out */
-export function Login({ onDone }: { onDone: (email: string) => void }) {
-  const [first, setFirst] = useState(false)
+export function Login({ invite, onDone }: { invite?: string; onDone: (email: string) => void }) {
+  const [invited, setInvited] = useState(invite)
+  const [code, setCode] = useState(false)
+  const first = code || Boolean(invited)
   const [visible, setVisible] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -14,7 +16,7 @@ export function Login({ onDone }: { onDone: (email: string) => void }) {
   async function go(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     if (busy) return
-    const form = Object.fromEntries(new FormData(e.currentTarget))
+    const form = { ...Object.fromEntries(new FormData(e.currentTarget)), ...(invited && { invite: invited }) }
     setBusy(true)
     setError('')
     try {
@@ -43,18 +45,20 @@ export function Login({ onDone }: { onDone: (email: string) => void }) {
         <form onSubmit={go} className="w-full max-w-md justify-self-end rounded-[2rem] bg-card p-6 shadow-2xl transition duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] max-md:mx-auto sm:p-8 starting:translate-y-6 starting:opacity-0 motion-reduce:transition-none">
           <h1 className="text-3xl">{first ? 'Make your password' : 'Welcome back'}</h1>
           <p className="mt-2 text-pretty text-slate">
-            {first ? 'For your first time here, or when you forgot your password. The setup code is in the file worship-hour.env on your hosting.' : 'Sign in to look after Worship Hour Radio.'}
+            {invited ? 'You are on the team. Choose a password, and use it with your email from now on.' : first ? 'For your first time here, or when you forgot your password. The setup code is in the file worship-hour.env on your hosting.' : 'Sign in to look after Worship Hour Radio.'}
           </p>
-          {first && (
+          {code && !invited && (
             <label className="mt-6 block font-semibold">
               Setup code
               <input name="setup_code" type="password" required autoComplete="off" className={box} />
             </label>
           )}
-          <label className="mt-5 block font-semibold">
-            Email
-            <input name="email" type="email" required maxLength={190} autoComplete="username" className={box} />
-          </label>
+          {!invited && (
+            <label className="mt-5 block font-semibold">
+              Email
+              <input name="email" type="email" required maxLength={190} autoComplete="username" className={box} />
+            </label>
+          )}
           <div className="mt-5">
             <label htmlFor="password" className="font-semibold">{first ? 'New password' : 'Password'}</label>
             <div className="relative">
@@ -72,7 +76,8 @@ export function Login({ onDone }: { onDone: (email: string) => void }) {
           <button
             type="button"
             onClick={() => {
-              setFirst(!first)
+              setCode(!first)
+              setInvited(undefined)
               setError('')
             }}
             className="mt-3 min-h-11 w-full cursor-pointer font-semibold text-slate underline underline-offset-4"

@@ -1,4 +1,4 @@
-import { AtSign, BookOpen, CalendarDays, FileMusic, Headphones, MailOpen, Mic, Music2, Podcast, Quote, Store, ToggleRight, Type, UsersRound, type LucideIcon } from 'lucide-react'
+import { AtSign, KeyRound, BookOpen, CalendarDays, FileMusic, Headphones, MailOpen, Mic, Music2, Podcast, Quote, Store, ToggleRight, Type, UsersRound, type LucideIcon } from 'lucide-react'
 import { clock } from '../src/lib'
 import { niceDate, stationNow, type Row } from './api'
 
@@ -15,6 +15,8 @@ export type Field = {
   least?: number
   /** A recording that can be cut and get music in its breaks */
   editor?: boolean
+  /** The file's name fills in the name */
+  names?: boolean
 }
 /** What an area of the admin is called, and how its rows look and are edited */
 export type Section = {
@@ -121,7 +123,7 @@ export const sections: Section[] = [
       { name: 'episode_id', label: 'Is there an episode that reads it aloud?', kind: 'episode' },
     ],
   },
-  { path: 'words', name: 'Words and pictures', hint: 'Change what the pages say', Icon: Type, color: '#be185d', group: 'On the site' },
+  { path: 'words', name: 'Words, pictures and colours', hint: 'Change what the pages say and how they look', Icon: Type, color: '#be185d', group: 'On the site' },
   { path: 'switches', name: 'On and off', hint: 'Show or hide parts of the site', Icon: ToggleRight, color: '#4338ca', group: 'On the site' },
   {
     path: 'station', list: 'site', name: 'Our station', one: 'station', hint: 'Phone, email, people and social links', Icon: Store, color: '#0369a1', group: 'The station', fixed: true,
@@ -161,11 +163,12 @@ export const sections: Section[] = [
     title: (r) => r.name,
     line: (r) => `${clock(r.seconds)} • ${r.licence}`,
     fields: [
-      { name: 'audio', label: 'The music', hint: 'Only music you may use: your own, or marked free for commercial use and podcasts, such as on pixabay.com/music. “Royalty-free” does not always mean free: read its licence.', kind: 'audio', required: true },
+      { name: 'audio', label: 'The music', hint: 'Only music you may use: your own, or marked free for commercial use and podcasts, such as on pixabay.com/music. “Royalty-free” does not always mean free: read its licence.', kind: 'audio', required: true, names: true },
       { name: 'name', label: 'What is it called?', kind: 'text', required: true, max: 150 },
       { name: 'licence', label: 'Where is it from, and why may you use it?', hint: 'Paste the link of its page. You need it if someone asks.', kind: 'text', required: true, max: 500 },
     ],
   },
+  { path: 'team', name: 'Team', hint: 'Who can sign in here', Icon: KeyRound, color: '#166534', group: 'The station' },
   { path: 'email', name: 'Email', hint: 'How the site writes to people', Icon: AtSign, color: '#a21caf', group: 'The station' },
   {
     path: 'permissions', list: 'releases', name: 'Song permissions', one: 'permission', hint: 'Who said yes to us playing their song', Icon: FileMusic, color: '#475569', group: 'The station',

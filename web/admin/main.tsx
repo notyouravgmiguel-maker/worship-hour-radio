@@ -16,8 +16,13 @@ import { Login } from './Login'
 import { Messages } from './Messages'
 import { section, sections } from './sections'
 import { Shell } from './Shell'
+import { Team } from './Team'
 import { Today } from './Today'
 import { Switches, Words, WordsOf } from './Words'
+
+// Someone on the team gave them this link. Taken out of the address before the router reads it
+const invite = location.hash.match(/^#invite=([0-9a-f]{64})$/)?.[1]
+if (invite) history.replaceState(null, '', location.pathname)
 
 // The page is in the part of the address after #, so the host needs no rules to open any of them
 const router = createHashRouter([
@@ -27,6 +32,7 @@ const router = createHashRouter([
       { path: '/', element: <Today /> },
       { path: '/messages', element: <Messages /> },
       { path: '/email', element: <Email /> },
+      { path: '/team', element: <Team /> },
       { path: '/events/:id/guests', element: <Guests /> },
       { path: '/words', element: <Words /> },
       { path: '/words/:page', element: <WordsOf /> },
@@ -46,7 +52,8 @@ function Admin() {
   const [state, setState] = useState<'asking' | 'in' | 'out'>('asking')
   const [opened, setOpened] = useState(false)
   useEffect(() => {
-    call('session.php').then(() => enter(), () => setState('out'))
+    if (invite) setState('out')
+    else call('session.php').then(() => enter(), () => setState('out'))
     const out = () => setState('out')
     addEventListener('signed-out', out)
     return () => removeEventListener('signed-out', out)
@@ -60,7 +67,7 @@ function Admin() {
     <>
       {/* Stays under the sign-in when a sign-in runs out, with everything that was typed */}
       {opened && <div inert={state === 'out'}><RouterProvider router={router} /><Asking /></div>}
-      {state === 'out' && <Login onDone={enter} />}
+      {state === 'out' && <Login invite={opened ? undefined : invite} onDone={enter} />}
     </>
   )
 }

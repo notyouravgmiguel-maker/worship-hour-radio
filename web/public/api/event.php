@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 require __DIR__ . '/auth.php';
 require __DIR__ . '/mail.php';
+require __DIR__ . '/push.php';
 
 function people($value): int
 {
@@ -58,10 +59,13 @@ guarded(function () {
         answer(429, ['error' => 'Too many people signed up from your network. Please try again in an hour.']);
     }
     // Someone who is on the list already changes it with the link in their email: nobody else can answer for them
-    run(
+    $new = run(
         "INSERT IGNORE INTO guests (event_id, name, email, phone, people, coming, token, signed_at, emailed_at) VALUES (?, ?, ?, ?, ?, ?, ?, NOW(), '2000-01-01')",
         [$event['id'], $name, $email, $phone, $people, (int) (($body['coming'] ?? null) === true), bin2hex(random_bytes(16))]
-    );
+    )->rowCount();
+    if ($new) {
+        queue_push('team', $event['name'], 'Someone answered. See who is coming.', "admin/#/events/{$event['id']}/guests");
+    }
     // Once in ten minutes: nobody can use this to fill someone's inbox
     if (run('UPDATE guests SET emailed_at = NOW() WHERE event_id = ? AND email = ? AND emailed_at < NOW() - INTERVAL 10 MINUTE', [$event['id'], $email])->rowCount()) {
         $guest = run('SELECT name, people, coming, token FROM guests WHERE event_id = ? AND email = ?', [$event['id'], $email])->fetch();

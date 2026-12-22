@@ -107,6 +107,13 @@ let saved: Partial<Record<string, string>> = {}
 /** A heading, text, photo or switch: what the database says, or the original in words.json where that is empty */
 export const words = (name: Word) => saved[name] || defaults[name][3]
 
+/** The station's own colours, in light and dark mode. Without them each mode keeps its own. */
+export function paint() {
+  for (const [name, variable] of [['look.main', '--color-amber'], ['look.dark', '--color-ink']] as const) {
+    if (words(name) !== defaults[name][3]) document.documentElement.style.setProperty(variable, words(name))
+  }
+}
+
 /** Before the website opens, visitors only see the waitlist. Only the database can say so: when it is down, the site stays open. */
 export const isOpen = () => saved['site.open'] !== 'off'
 
