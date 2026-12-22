@@ -11,7 +11,7 @@ mkdir($folder);
 $config = "$folder/worship-hour.env";
 $lines = "name = \"$name\"\nsetup_code = \"a-long-setup-code-1\"\n";
 file_put_contents($config, $lines);
-$env = ['WORSHIP_CONFIG' => $config, 'WORSHIP_DATA_DIR' => $folder, 'WORSHIP_BACKUP_DIR' => "$folder/backups", 'WORSHIP_SMTP' => '127.0.0.1:' . ($port + 100)] + getenv();
+$env = ['WORSHIP_CONFIG' => $config, 'WORSHIP_DATA_DIR' => $folder, 'WORSHIP_BACKUP_DIR' => "$folder/backups", 'WORSHIP_SMTP' => '127.0.0.1:' . ($port + 100), 'WORSHIP_STORAGE' => 'http://127.0.0.1:' . ($port + 200)] + getenv();
 $dist = dirname(__DIR__) . '/dist';
 $db = new PDO('mysql:host=127.0.0.1;charset=utf8mb4', 'root', '', [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
 $count = 0;
@@ -82,12 +82,13 @@ function readable(string $raw): string
     return implode("\n", array_map(fn($p) => $p[1] === 'base64' ? base64_decode($p[2]) : ($p[1] === 'quoted-printable' ? quoted_printable_decode($p[2]) : $p[2]), $parts));
 }
 
-$server = $post = null;
+$server = $post = $storage = null;
 try {
     $db->exec("DROP DATABASE IF EXISTS $name");
     $server = proc_open([PHP_BINARY, '-S', "127.0.0.1:$port", '-t', $dist], [1 => ['file', "$folder/out.log", 'a'], 2 => ['file', "$folder/log.txt", 'a']], $pipes, null, $env);
     $post = proc_open([PHP_BINARY, __DIR__ . '/smtp.php', (string) ($port + 100), $folder], [1 => ['file', "$folder/out.log", 'a'], 2 => ['file', "$folder/log.txt", 'a']], $pipes);
-    for ($i = 0; $i < 50 && !@fsockopen('127.0.0.1', $port); $i++) {
+    $storage = proc_open([PHP_BINARY, '-S', '127.0.0.1:' . ($port + 200), __DIR__ . '/storage.php'], [1 => ['file', "$folder/out.log", 'a'], 2 => ['file', "$folder/out.log", 'a']], $pipes, null, $env);
+    for ($i = 0; $i < 50 && !(@fsockopen('127.0.0.1', $port) && @fsockopen('127.0.0.1', $port + 200)); $i++) {
         usleep(100000);
     }
 
@@ -269,6 +270,8 @@ try {
 
     // Waitlist and emails
     forget_tries();
+    $open = fn(bool $yes) => $save('words&id=' . $db->query("SELECT id FROM words WHERE name = 'site.open'")->fetchColumn(), ['value' => $yes ? 'on' : 'off'])[0];
+    same([true, 200], [call('api/admin.php', null, $second)[1]['open'], $open(false)], 'a new site is open, and can be closed');
     $join = fn(array $body, array $headers = []) => call('api/waitlist.php', $body, '', $headers)[0];
     same([200, 200, 200], [$join(['email' => ' Ada@Example.com ']), $join(['email' => 'ada@example.com']), $join(['email' => 'bola@example.com'])], 'joining');
     same([400, 400, 400, 403, 405], [$join(['email' => 'x']), $join(['email' => ['x']]), $join(['email' => 'bot@example.com', 'leave_empty' => 'x']), $join(['email' => 'c@example.com'], ['Sec-Fetch-Site: cross-site']), call('api/waitlist.php')[0]], 'not joining');
@@ -293,8 +296,7 @@ try {
 
     // Before the website opens
     $overview = fn() => call('api/admin.php', null, $second)[1];
-    $open = fn(bool $yes) => $save('words&id=' . $db->query("SELECT id FROM words WHERE name = 'site.open'")->fetchColumn(), ['value' => $yes ? 'on' : 'off'])[0];
-    same([false, false, 'off'], [$overview()['open'], $overview()['launched'], call('api/content.php')[1]['words']['site.open']], 'a new site starts with the waitlist only');
+    same([false, false, 'off'], [$overview()['open'], $overview()['launched'], call('api/content.php')[1]['words']['site.open']], 'closed: the waitlist only');
     same([true, false], [strpos($mails[0]['text'], 'when Worship Hour Radio opens') !== false, strpos($mails[0]['text'], 'See the episodes')], 'the confirmation says so');
     $save('episodes', ['slug' => 'held-back', 'title' => 'The first one', 'published' => true, 'published_at' => '2026-01-01 08:00'] + $new);
     same([], send_mail()[1], 'an episode waits for the opening');
@@ -443,37 +445,54 @@ try {
     $upload = fn(array $body) => call('api/upload.php', $body, $second);
     // On the hosting itself, in parts
     [$status, $links] = $upload(['size' => 6] + $file);
-    same([200, "media/{$links['key']}", 1572864], [$status, $links['url'], $links['part']], 'without R2 it stays here');
-    $part = function (string $text, int $from, array $change = [], ?string $who = null) use (&$links, $port, &$second, $folder): int {
+    same([200, 1, 1572864], [$status, preg_match('~^audio/\d{4}/\d\d/my-s-ng-1-[0-9a-f]{12}\.mp3$~', $links['key']), $links['part']], 'a readable name');
+    $told = null;
+    $part = function (string $text, int $from, array $change = [], ?string $who = null) use (&$links, &$told, $port, &$second, $folder): int {
         file_put_contents("$folder/part.txt", $text);
         $request = curl_init("http://127.0.0.1:$port/api/upload.php");
         curl_setopt_array($request, [CURLOPT_RETURNTRANSFER => true, CURLOPT_COOKIE => $who ?? $second, CURLOPT_POSTFIELDS => $change + ['key' => $links['key'], 'size' => 6, 'from' => $from, 'part' => new CURLFile("$folder/part.txt")]]);
-        curl_exec($request);
+        $told = json_decode((string) curl_exec($request), true);
         return curl_getinfo($request, CURLINFO_HTTP_CODE);
     };
-    $kept = "$dist/{$links['url']}";
+    $kept = "$dist/media/{$links['key']}";
     same([401, 400, 400, 400, 409], [$part('abc', 0, [], ''), $part('abc', 0, ['key' => '../api/x.php']), $part('abc', 0, ['key' => str_replace('.mp3', '.php', $links['key'])]), $part('abcdefg', 0), $part('def', 3)], 'parts that are not right');
     same([200, 200, false], [$part('abc', 0), $part('abc', 0), is_file($kept)], 'the first part, twice, is not on the web yet');
-    same([200, 200, 409], [$part('def', 3), $part('def', 3), $part('abc', 0)], 'the last one');
-    same('abcdef', call($links['url'])[1], 'and there it is');
+    same([409, 200, 200], [$part('def', 2), $part('def', 3), $part('def', 3)], 'the last one');
+    same([['have' => 6, 'url' => "media/{$links['key']}", 'copied' => null], 'abcdef'], [$told, call("media/{$links['key']}")[1]], 'and there it is');
     unlink($kept);
+
+    // With a private bucket: it stays here, and a copy goes to Backblaze
+    $bucket = $lines . "r2_host = \"s3.eu-central-003.backblazeb2.com\"\nr2_key = \"k\"\nr2_secret = \"very-secret\"\nr2_bucket = \"station\"\nr2_backup_bucket = \"station\"\n";
+    file_put_contents($config, $bucket);
+    $stored = fn() => json_decode((string) @file_get_contents("$folder/stored.json"), true);
+    $links = $upload(['size' => 6] + $file)[1];
+    $kept = "$dist/media/{$links['key']}";
+    same([200, 200, true, true], [$part('abc', 0), $part('def', 3), $told['copied'], is_file($kept)], 'copied, and still here');
+    same(['PUT', 'audio/mpeg', 'abcdef', 1], [$stored()[0], $stored()[2], base64_decode($stored()[3]), preg_match("~^/station/media/{$links['key']}\?.*Credential=k%2F\d{8}%2Feu-central-003%2Fs3.*SignedHeaders=content-type%3Bhost~", $stored()[1])], 'whole, signed for its region');
+    same(false, strpos($stored()[1] . json_encode([$links, $told]), 'very-secret'), 'the secret stays here');
+    file_put_contents("$folder/refuse-storage.txt", '');
+    same([200, false, true], [$part('def', 3), $told['copied'], is_file($kept)], 'when the storage refuses, nothing is lost');
+    unlink("$folder/refuse-storage.txt");
+    file_put_contents($config, $bucket . "r2_public = \"https://media.example.com/\"\n");
+    same([200, "https://media.example.com/media/{$links['key']}", false], [$part('def', 3), $told['url'], is_file($kept)], 'with a public bucket it plays from there');
     for ($empty = dirname($kept); $empty !== $dist && @rmdir($empty);) {
         $empty = dirname($empty);
     }
-    file_put_contents($config, $lines . "r2_account = \"acc\"\nr2_key = \"k\"\nr2_secret = \"very-secret\"\nr2_bucket = \"media\"\nr2_public = \"https://media.example.com/\"\n");
     same(true, call('api/admin.php', null, $second)[1]['uploads_ready'], 'the overview knows uploads work');
-    [$status, $links] = $upload($file);
-    same([200, 1, 1], [$status, preg_match('~^https://media\.example\.com/audio/\d{4}/\d\d/my-s-ng-1-[0-9a-f]{12}\.mp3$~', $links['url']), preg_match('~^https://acc\.r2\.cloudflarestorage\.com/media/audio/.*SignedHeaders=content-type%3Bhost~', $links['upload_url'])], 'upload address');
-    same(false, strpos(json_encode($links), 'very-secret'), 'the secret stays here');
     foreach ([['type' => 'text/html'], ['type' => 'image/svg+xml'], ['size' => 0], ['size' => 600 * 1048576], ['size' => '9'], ['type' => ['x']]] as $bad) {
         same(400, $upload($bad + $file)[0], 'upload ' . json_encode($bad));
     }
 
     // Backup, and putting it back
-    file_put_contents($config, $lines);
+    file_put_contents($config, $bucket);
     $backup = proc_open([PHP_BINARY, "$dist/api/backup.php"], [1 => ['pipe', 'w']], $pipes, null, $env);
     $said = stream_get_contents($pipes[1]);
     same([0, 'Saved'], [proc_close($backup), substr($said, 0, 5)], "backup: $said");
+    same([1, 1], [preg_match('/Copied to the storage/', $said), preg_match('~^/station/backups/worship-hour-~', $stored()[1])], 'and copied to the private bucket');
+    file_put_contents($config, $bucket . "r2_public = \"https://media.example.com/\"\n");
+    $backup = proc_open([PHP_BINARY, "$dist/api/backup.php"], [1 => ['pipe', 'w']], $pipes, null, $env);
+    same([1, 1], [preg_match('/everyone can read/', stream_get_contents($pipes[1])), proc_close($backup)], 'never to a public one');
+    file_put_contents($config, $lines);
     $tables = ['programmes', 'episodes', 'events', 'bible_plan', 'messages', 'testimonies', 'releases', 'site', 'words', 'admins', 'subscribers', 'guests', 'tracks'];
     $all = fn() => array_map(fn($table) => $db->query("SELECT * FROM $table")->fetchAll(PDO::FETCH_ASSOC), $tables);
     $before = $all();
@@ -494,7 +513,7 @@ try {
     echo 'PHP ' . PHP_VERSION . " FAILED after $count checks: {$e->getMessage()}\n" . implode('', array_slice(preg_grep('/Worship|PHP /', file("$folder/log.txt") ?: []), -4));
     $failed = true;
 } finally {
-    foreach (array_filter([$server, $post]) as $started) {
+    foreach (array_filter([$server, $post, $storage]) as $started) {
         proc_terminate($started);
         proc_close($started);
     }

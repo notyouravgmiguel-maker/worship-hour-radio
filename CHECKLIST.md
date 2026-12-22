@@ -2,7 +2,7 @@
 
 Track progress here as we build. Full architecture details live in [ROADMAP.md](./ROADMAP.md).
 
-**Stack:** React 19 + Vite + TypeScript + Tailwind v4 (cPanel `public_html/`) · PHP + MySQL API (WAMP → cPanel `public_html/api/`) · Cloudflare R2 (media storage)
+**Stack:** React 19 + Vite + TypeScript + Tailwind v4 (cPanel `public_html/`) · PHP + MySQL API (WAMP → cPanel `public_html/api/`) · media on the hosting, with an optional copy in Backblaze B2
 
 ---
 
@@ -49,11 +49,11 @@ Fixed from the same test: the first screen says what the site is, each hero butt
 - [x] `api/admin.php`: programmes, episodes, events, testimonies, permissions, Bible plan, messages, site details
 - [x] Forms save to the database, or to a file when it is down
 
-## Phase 3: Cloudflare R2 Uploads & Dynamic RSS Feed
+## Phase 3: Uploads & Dynamic RSS Feed
 - [x] Uploads to the hosting itself, without Cloudflare (`media/`, sent in parts)
-- [ ] Only if the hosting gets full: create R2 buckets (`worshiphr-media` public with custom domain, `worshiphr-backups` private)
-- [ ] With R2: configure its CORS policy for `localhost:5173` and live cPanel domain
-- [x] R2 upload addresses (`api/r2.php`, `api/upload.php`)
+- [ ] Backblaze: keep the bucket private, make a new key, add its lines to `worship-hour.env` (docs/DEPLOY.md)
+- [ ] Only if the hosting gets full: a second, public bucket for the recordings
+- [x] Uploads in parts, copied to Backblaze B2 or R2 when set up (`api/r2.php`, `api/upload.php`)
 - [x] Podcast feed (`api/rss.php`)
 - [ ] Square podcast cover, 1400 to 3000 pixels
 
@@ -68,7 +68,7 @@ Fixed from the same test: the first screen says what the site is, each hero butt
 ## Phase 5: Admin Dashboard (`/admin/`, code in `web/admin/`)
 - [x] Sign-in page; typed text stays when a sign-in runs out
 - [x] Episodes: add, publish now or on a day, edit, delete, search
-- [x] Upload straight to R2 with progress; reads size and length by itself; cuts covers square
+- [x] Upload with progress; reads size and length by itself; cuts covers square
 - [x] Programmes: turn on and off, change, reorder
 - [x] Song permissions, events, testimonies, Bible plan, waitlist, messages
 - [x] Change every text, picture and on/off switch of the site
@@ -86,8 +86,7 @@ Fixed from the same test: the first screen says what the site is, each hero butt
 - [x] Episode pages with title and picture for WhatsApp (`episodes/page.php`)
 - [ ] Artist Permission & Release Form template (`docs/artist-release-form.md`)
 - [x] Waitlist (`/waitlist`, `api/waitlist.php`): its own poster page, confirm by email, leave with one press
-- [x] Before the launch, visitors only see the waitlist. "Open the website" in the admin opens it and tells everyone on the list, once
-- [ ] Open the website
+- [x] The website is open from the start, and the waitlist is a separate page. "Close it" in the admin hides the website behind the waitlist
 - [x] Event sign-ups (`/events?event=ID`, `api/event.php`), with a link in the email to change the answer
 - [x] Testimonies only from real people who agreed to be on the website
 - [x] Emails through PHPMailer, Resend and Gmail, you choose which goes first for quick emails and for news: new episodes and events to the waitlist, event answers, new messages to the team (`api/mail.php`, `api/send-mail.php`)

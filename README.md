@@ -8,7 +8,7 @@ On-demand Christian radio & podcast web app featuring talk shows, testimonies, p
 
 - **Frontend:** React + Vite + Tailwind CSS (hosted on cPanel `public_html/`)
 - **Backend:** PHP + MySQL REST API + dynamic Podcast RSS feed (hosted on cPanel `public_html/api/`)
-- **Media Storage:** Cloudflare R2 (zero‑egress audio/video/cover storage with direct browser presigned uploads)
+- **Media Storage:** the hosting itself, with an optional copy in Backblaze B2 or Cloudflare R2
 
 ## Admin
 

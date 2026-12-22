@@ -13,7 +13,6 @@ declare(strict_types=1);
 
 require __DIR__ . '/auth.php';
 require __DIR__ . '/mail.php';
-require __DIR__ . '/r2.php';
 
 // Field => [kind, longest, is it required?]
 const LISTS = [
@@ -215,7 +214,7 @@ guarded(function () {
              ORDER BY at DESC LIMIT 20"
         )->fetchAll();
         $ran = @filemtime(data_folder() . '/mail-ran.txt');
-        answer(200, $numbers + ['recent' => $recent, 'open' => site_is_open(), 'launched' => (bool) run('SELECT launched FROM site')->fetchColumn(), 'timer_ready' => $ran && time() - $ran < 900] + ['email_ready' => senders() !== [], 'uploads_ready' => is_writable(is_dir(dirname(__DIR__) . '/media') ? dirname(__DIR__) . '/media' : dirname(__DIR__)) || (r2_put_url('r2_bucket', 'x', 'image/png') !== null && (settings()['r2_public'] ?? '') !== '')]);
+        answer(200, $numbers + ['recent' => $recent, 'open' => site_is_open(), 'launched' => (bool) run('SELECT launched FROM site')->fetchColumn(), 'timer_ready' => $ran && time() - $ran < 900] + ['email_ready' => senders() !== [], 'uploads_ready' => is_writable(is_dir(dirname(__DIR__) . '/media') ? dirname(__DIR__) . '/media' : dirname(__DIR__))]);
     }
     if (!is_string($list) || !isset(LISTS[$list])) {
         answer(404, ['error' => 'There is no such list.']);

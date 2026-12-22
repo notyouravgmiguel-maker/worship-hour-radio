@@ -56,28 +56,30 @@ There is nothing to set up. Recordings and pictures go to `public_html/wrship/me
 
 If you move the site to another folder, move `media` along.
 
-### Later, if the hosting gets full: Cloudflare R2
+### A safe copy in Backblaze B2 (free up to 10 GB, no card)
 
-R2 asks for a payment card, also for its free 10 GB. With the lines below in `worship-hour.env`, new uploads go there. What was uploaded before stays on the hosting and keeps working.
+Every upload is then copied to Backblaze, and so is the weekly database backup. Listeners still play from your hosting.
 
-
-1. In the Cloudflare dashboard, open **R2** and create two buckets: `worshiphr-media` and `worshiphr-backups`. Leave the second one private.
-2. In `worshiphr-media` → **Settings**, connect a custom domain such as `media.yourdomain.com`, and add this **CORS policy** with your own address:
-
-   ```json
-   [{ "AllowedOrigins": ["https://yourdomain.com", "http://localhost:5173"], "AllowedMethods": ["GET", "HEAD", "PUT"], "AllowedHeaders": ["content-type"], "MaxAgeSeconds": 3600 }]
-   ```
-3. Create an **R2 API token** with **Object Read & Write** for these two buckets only.
-4. Add these lines to `worship-hour.env`:
+1. Make a bucket and keep it **Private**: the database backup has people's names and email addresses in it.
+2. Under **Application Keys**, add a key for only that bucket, with **Read and Write**. The secret `applicationKey` is shown once. Never put it in a chat, an email or GitHub.
+3. Add these lines to `worship-hour.env`. The **Endpoint** is on the bucket's own card, under **Buckets**:
 
    ```ini
-   r2_account = "your Cloudflare account ID"
-   r2_key = "Access Key ID"
-   r2_secret = "Secret Access Key"
-   r2_bucket = "worshiphr-media"
-   r2_public = "https://media.yourdomain.com"
-   r2_backup_bucket = "worshiphr-backups"
+   r2_host = "the Endpoint, such as s3.eu-central-003.backblazeb2.com"
+   r2_key = "keyID"
+   r2_secret = "applicationKey"
+   r2_bucket = "your bucket"
+   r2_backup_bucket = "your bucket"
    ```
+4. Test it on the hosting (WAMP cannot reach Backblaze safely without extra setup): run the backup once (see **Weekly backup**). It says **Copied to the storage**, or what went wrong.
+
+### Later, if the hosting gets full
+
+Files can also be played from the storage: make a second, public bucket for `r2_bucket`, and add its address as `r2_public`, such as `https://s3.eu-central-003.backblazeb2.com/your-public-bucket`. Files uploaded from then on do not stay on the hosting. Keep the private bucket for `r2_backup_bucket`: the backup refuses to go to a public one.
+
+Backblaze gives free downloads up to three times what you store: with 1 GB of episodes, about 60 full plays of 50 MB a month. After that it costs $0.01 per GB. Cloudflare R2 has no such limit but asks for a card: use `r2_account = "your account ID"` in place of `r2_host`.
+
+To open a recording that is in the storage in the sound editor, its bucket must allow your site to read it (**CORS Rules** in the bucket's settings).
 
 ## Setting up email
 
@@ -111,16 +113,14 @@ In **cPanel → Cron Jobs**, add this once a week (use your account name):
 /usr/local/bin/php /home/account/public_html/wrship/api/backup.php
 ```
 
-It keeps the newest 8 backups in `worship-hour-backups/` in your home folder, and copies each one to R2 when that is set up. cPanel emails you what it says. To put one back, import the `.sql.gz` file in phpMyAdmin: it replaces everything that is there now.
+It keeps the newest 8 backups in `worship-hour-backups/` in your home folder, and copies each one to Backblaze or R2 when that is set up. cPanel emails you what it says. To put one back, import the `.sql.gz` file in phpMyAdmin: it replaces everything that is there now.
 
-## Before and after the launch
+## The waitlist
 
-A new site starts closed: visitors only see the waitlist, on every address. Share `https://yourdomain.com/wrship/waitlist/`; it has its own picture and text in WhatsApp and Facebook.
+The website is open from the start. The waitlist is its own page beside it: `https://yourdomain.com/wrship/waitlist/`, with its own picture and text in WhatsApp and Facebook. It needs the database.
 
-- **This needs the database.** Without it the whole site shows, and nobody can join the waitlist.
-- Whoever has signed in to the admin sees the whole site in that browser. It is a curtain, not a lock: someone who knows how can look behind it.
-- New episodes are not announced while the site is closed. Events are, because their sign-up page works.
-- **To open:** in the admin, press **Open the website** on the first page. Everyone on the waitlist gets one email that you are open. Set up email first, and press **Send me a test**.
+- **To take it away:** in the admin, **On and off** → **Waitlist page and form**. The website stays as it is, and people who joined still get emails.
+- **To hide the website for a while:** **On and off** → **Close it**. Then visitors only see the waitlist, and new episodes are not announced. Whoever has signed in to the admin still sees everything. It is a curtain, not a lock.
 
 ## Podcast feed
 
@@ -138,7 +138,7 @@ With WAMP running and the project in `C:\wamp\www\worshiphr`, create a database 
 
 The admin is at `http://localhost:5173/admin/`. The first time, press **First time here, or forgot your password?** and use the `setup_code` from `C:\wamp\worship-hour.env` (make that file with one line, `setup_code = "at least 16 letters and numbers"`, when it is not there).
 
-The forms work too: messages go into the `messages` table. To add `setup_code` or R2 lines on your computer, put them in `C:\wamp\worship-hour.env`.
+The forms work too: messages go into the `messages` table. To add `setup_code` or storage lines on your computer, put them in `C:\wamp\worship-hour.env`.
 
 To check every script, run this in `web/` after `npm run build`. It makes its own database and removes it afterwards:
 

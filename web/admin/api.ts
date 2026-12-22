@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { asset } from '../src/lib'
+import { say } from './ask'
 
 /** A row of any list in api/admin.php. Which fields it has is in sections.ts */
 export type Row = { id: number } & Record<string, any>
@@ -59,52 +60,49 @@ export function useLoad<T>(load: () => Promise<T>, deps: unknown[] = []) {
 }
 
 /** Sends a file straight to the storage and gives its address back */
-/** One request with a file in it. fetch cannot tell how far an upload is */
-const send = (method: string, url: string, body: Blob | FormData, onProgress: (bytes: number) => void) =>
-  new Promise<void>((done, fail) => {
+/** Sends one part. fetch cannot tell how far an upload is */
+const send = (form: FormData, onProgress: (bytes: number) => void) =>
+  new Promise<{ url?: string; copied?: boolean | null }>((done, fail) => {
     const request = new XMLHttpRequest()
-    request.open(method, url)
-    if (body instanceof Blob) request.setRequestHeader('Content-Type', body.type)
+    request.open('POST', asset('api/upload.php'))
     request.upload.onprogress = (e) => onProgress(e.loaded)
     request.onload = () => {
-      if (request.status === 200) return done()
-      let said: string | undefined
+      let answer
       try {
-        said = JSON.parse(request.responseText).error
-      } catch {} // the storage and the host itself do not answer in JSON
-      fail(new Error(said ?? 'The storage did not take the file. Please try again.'))
+        answer = JSON.parse(request.responseText)
+      } catch {} // the host itself does not answer in JSON
+      if (request.status === 200 && answer) done(answer)
+      else fail(new Error(answer?.error ?? 'The hosting did not take the file. Please try again.'))
     }
     request.onerror = () => fail(new Error('The upload stopped. Check your internet and try again.'))
-    request.send(body)
+    request.send(form)
   })
 
-/** Sends a file to the hosting, or to R2 when that is set up (see api/upload.php). Gives its address back. */
+/** Sends a file in parts (see api/upload.php). Gives its address back. */
 export async function upload(file: Blob, name: string, onProgress: (part: number) => void) {
-  const { url, upload_url, key, part } = await call<{ url: string; upload_url?: string; key: string; part: number }>('upload.php', { type: file.type, size: file.size, name })
+  const { key, part } = await call<{ key: string; part: number }>('upload.php', { type: file.type, size: file.size, name })
   // A tablet that falls asleep would stop a long upload
   const awake = await navigator.wakeLock?.request('screen').catch(() => undefined)
   try {
-    if (upload_url) await send('PUT', upload_url, file, (bytes) => onProgress(bytes / file.size))
-    else
-      for (let from = 0; from < file.size; from += part) {
-        const form = new FormData()
-        const fields = { key, size: String(file.size), from: String(from) }
-        for (const [field, value] of Object.entries(fields)) form.append(field, value)
-        form.append('part', file.slice(from, from + part), 'part')
-        for (let tries = 1; ; tries++) {
-          try {
-            await send('POST', asset('api/upload.php'), form, (bytes) => onProgress(Math.min(1, (from + bytes) / file.size)))
-            break
-          } catch (problem) {
-            if (tries === 4) throw problem
-            await new Promise((go) => setTimeout(go, tries * 2000)) // a short gap in the connection
-          }
+    for (let from = 0; ; from += part) {
+      const form = new FormData()
+      for (const [field, value] of Object.entries({ key, size: String(file.size), from: String(from) })) form.append(field, value)
+      form.append('part', file.slice(from, from + part), 'part')
+      for (let tries = 1; ; tries++) {
+        try {
+          const { url, copied } = await send(form, (bytes) => onProgress(Math.min(1, (from + bytes) / file.size)))
+          if (copied === false) say('Uploaded, but the extra copy in your storage did not work')
+          if (url) return url
+          break
+        } catch (problem) {
+          if (tries === 4) throw problem
+          await new Promise((go) => setTimeout(go, tries * 2000)) // a short gap in the connection
         }
       }
+    }
   } finally {
     awake?.release()
   }
-  return url
 }
 
 // The station's clock, wherever the admin is. The database uses it too.

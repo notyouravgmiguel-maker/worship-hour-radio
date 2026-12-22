@@ -88,7 +88,7 @@ c:\wamp\www\worshiphr\
   - `GET /api/events` — upcoming/current international event calendar items
   - `GET /api/bible-plan` — reading plan entries (optionally filtered by month/day)
 - [x] **Protected admin endpoints:** Full `POST`/`PUT`/`DELETE` for programs, episodes, artist releases, and international events. *(`api/admin.php`)*
-- [x] **Done when:** Every public and protected route is tested (e.g., via PowerShell `Invoke-RestMethod` or curl) and unauthorized writes return `401`. *(`web/test/api.test.php`, 247 checks)*
+- [x] **Done when:** Every public and protected route is tested (e.g., via PowerShell `Invoke-RestMethod` or curl) and unauthorized writes return `401`. *(`web/test/api.test.php`, 253 checks)*
 
 ---
 

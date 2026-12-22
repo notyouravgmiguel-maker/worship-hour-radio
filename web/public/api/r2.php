@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /**
- * A web address that allows one request to private storage for a while (AWS Signature Version 4, which Cloudflare R2 uses).
+ * A web address that allows one request to private storage for a while (AWS Signature Version 4, which Backblaze B2 and Cloudflare R2 use).
  * $headers are the ones the request must carry, lower case. $path is already URL-encoded.
  */
 function signed_url(string $method, string $host, string $path, array $headers, string $key, string $secret, string $region = 'auto', int $lasts = 3600, ?int $now = null): string
@@ -32,14 +32,38 @@ function signed_url(string $method, string $host, string $path, array $headers, 
     return "https://$host$path?$query&X-Amz-Signature=$signature";
 }
 
-/** An address to PUT one file to in an R2 bucket. Null when R2 is not set up in worship-hour.env. */
-function r2_put_url(string $bucket_setting, string $key, string $type): ?string
+/** Is this bucket filled in in worship-hour.env? */
+function storage_ready(string $bucket_setting): bool
 {
     $s = settings();
-    foreach (['r2_account', 'r2_key', 'r2_secret', $bucket_setting] as $needed) {
-        if (($s[$needed] ?? '') === '') {
-            return null;
-        }
+    return ($s['r2_key'] ?? '') !== '' && ($s['r2_secret'] ?? '') !== '' && ($s[$bucket_setting] ?? '') !== '' && (($s['r2_host'] ?? '') !== '' || ($s['r2_account'] ?? '') !== '');
+}
+
+/** An address to PUT one file to. r2_host is for Backblaze, s3.<region>.backblazeb2.com. Without it: Cloudflare R2. */
+function storage_url(string $bucket_setting, string $key, string $type): string
+{
+    $s = settings();
+    $host = ($s['r2_host'] ?? '') ?: "{$s['r2_account']}.r2.cloudflarestorage.com";
+    $region = preg_match('/^s3\.([a-z0-9-]+)\./', $host, $m) ? $m[1] : 'auto';
+    return signed_url('PUT', $host, "/{$s[$bucket_setting]}/$key", ['content-type' => $type], $s['r2_key'], $s['r2_secret'], $region);
+}
+
+/** Copies a file to the storage. Throws when that did not work. */
+function store(string $bucket_setting, string $key, string $type, string $file): void
+{
+    $url = storage_url($bucket_setting, $key, $type);
+    if ($pretend = getenv('WORSHIP_STORAGE')) { // api.test.php
+        $url = preg_replace('~^https://[^/]+~', $pretend, $url);
     }
-    return signed_url('PUT', "{$s['r2_account']}.r2.cloudflarestorage.com", "/{$s[$bucket_setting]}/$key", ['content-type' => $type], $s['r2_key'], $s['r2_secret']);
+    set_time_limit(0);
+    $open = fopen($file, 'rb');
+    $request = curl_init($url);
+    curl_setopt_array($request, [CURLOPT_UPLOAD => true, CURLOPT_INFILE => $open, CURLOPT_INFILESIZE => filesize($file), CURLOPT_HTTPHEADER => ["Content-Type: $type", 'Expect:'], CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 15, CURLOPT_TIMEOUT => 900]);
+    $said = (string) curl_exec($request);
+    fclose($open);
+    $status = curl_getinfo($request, CURLINFO_HTTP_CODE);
+    if ($status !== 200) {
+        preg_match('~<Message>(.*?)</Message>~s', $said, $why);
+        throw new RuntimeException("The storage did not take $key (status $status) " . ($why[1] ?? curl_error($request)));
+    }
 }

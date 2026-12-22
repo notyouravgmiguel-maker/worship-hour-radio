@@ -1,5 +1,5 @@
 {
-  "site.open": ["Features", "The website is open. Off: people only see the waitlist", "switch", "off"],
+  "site.open": ["Features", "The website is open. Off: people only see the waitlist", "switch", "on"],
   "feature.bible": ["Features", "Bible plan page", "switch", "on"],
   "feature.events": ["Features", "Events page and list", "switch", "on"],
   "feature.testimony": ["Features", "Testimony form", "switch", "on"],

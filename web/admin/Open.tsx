@@ -14,7 +14,7 @@ export function OpenSite() {
   async function change(open: boolean) {
     const people = o!.subscribers === 1 ? '1 person' : `${o!.subscribers} people`
     const sure = await ask(open
-      ? { title: 'Open the website now?', text: o!.launched ? 'Everyone can see all of it. The waitlist got its email the first time, so nobody gets another one.' : `Everyone can see all of it, and ${people} on the waitlist get an email that says so. That email cannot be taken back.`, yes: 'Open it', no: 'Not yet' }
+      ? { title: 'Open the website now?', text: o!.launched ? 'Everyone can see all of it. Nobody gets an email, because the website was open before.' : `Everyone can see all of it, and ${people} on the waitlist get an email that says so. That email cannot be taken back.`, yes: 'Open it', no: 'Not yet' }
       : { title: 'Close the website?', text: 'Visitors will only see the waitlist, until you open it again.', yes: 'Close it', no: 'Leave it open' })
     if (!sure) return
     try {
