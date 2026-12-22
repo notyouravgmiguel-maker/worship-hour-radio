@@ -1,0 +1,288 @@
+<?php
+// Starts the built site with a throwaway database on this computer and checks every script the way a browser would use it.
+// Run in web/ after npm run build, with WAMP on: C:\wamp\bin\php\php8.2.0\php.exe test/api.test.php
+declare(strict_types=1);
+
+$version = PHP_MAJOR_VERSION . PHP_MINOR_VERSION;
+$name = "worshiphr_test$version";
+$port = 8100 + (int) $version;
+$folder = sys_get_temp_dir() . "/worship-hour-test$version-" . getmypid();
+mkdir($folder);
+$config = "$folder/worship-hour.env";
+$lines = "name = \"$name\"\nsetup_code = \"a-long-setup-code-1\"\n";
+file_put_contents($config, $lines);
+$env = ['WORSHIP_CONFIG' => $config, 'WORSHIP_DATA_DIR' => $folder, 'WORSHIP_BACKUP_DIR' => "$folder/backups"] + getenv();
+$dist = dirname(__DIR__) . '/dist';
+$db = new PDO('mysql:host=127.0.0.1;charset=utf8mb4', 'root', '', [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+$count = 0;
+
+function same($expected, $actual, string $what): void
+{
+    global $count;
+    $count++;
+    if ($expected !== $actual) {
+        throw new Exception("$what\nexpected " . var_export($expected, true) . "\ngot " . var_export($actual, true));
+    }
+}
+/** Loads .sql into the current database; an error in any statement is noticed */
+function load(string $sql): void
+{
+    global $db;
+    $all = $db->query($sql);
+    while ($all->nextRowset());
+    $all->closeCursor();
+}
+/** @return array{0: int, 1: mixed, 2: string} status, decoded JSON or text, headers */
+function call(string $path, $body = null, string $cookie = '', array $headers = []): array
+{
+    global $port;
+    $request = curl_init("http://127.0.0.1:$port/$path");
+    curl_setopt_array($request, [CURLOPT_RETURNTRANSFER => true, CURLOPT_HEADER => true, CURLOPT_TIMEOUT => 15, CURLOPT_COOKIE => $cookie]);
+    if ($body !== null) {
+        $form = isset($body['form']);
+        curl_setopt($request, CURLOPT_POSTFIELDS, $form ? http_build_query($body) : json_encode($body));
+        $headers = array_merge($form || preg_grep('/^Content-Type/', $headers) ? [] : ['Content-Type: application/json'], $headers);
+    }
+    curl_setopt($request, CURLOPT_HTTPHEADER, $headers);
+    [$top, $text] = explode("\r\n\r\n", (string) curl_exec($request), 2) + ['', ''];
+    return [curl_getinfo($request, CURLINFO_HTTP_CODE), json_decode($text, true) ?? $text, $top];
+}
+function cookie(array $answer): string
+{
+    return preg_match('/^Set-Cookie: (worship_hour=[0-9a-f]{64});/mi', $answer[2], $m) ? $m[1] : '';
+}
+function forget_tries(): void
+{
+    global $folder;
+    @unlink("$folder/recent.json");
+}
+
+$server = null;
+try {
+    $db->exec("DROP DATABASE IF EXISTS $name");
+    $server = proc_open([PHP_BINARY, '-S', "127.0.0.1:$port", '-t', $dist], [1 => ['file', "$folder/out.log", 'a'], 2 => ['file', "$folder/log.txt", 'a']], $pipes, null, $env);
+    for ($i = 0; $i < 50 && !@fsockopen('127.0.0.1', $port); $i++) {
+        usleep(100000);
+    }
+
+    // No database yet
+    foreach (['content', 'plan', 'rss', 'admin', 'session'] as $script) {
+        [$status, $body] = call("api/$script.php", null, 'worship_hour=x');
+        same([503, ['error' => 'This is not available right now.']], [$status, $body], "$script without a database: no details");
+    }
+    same(200, call('episodes/page.php?slug=sample-journey')[0], 'episode page without a database');
+    $prayer = ['form' => 'prayer', 'message' => '=cmd', 'name' => 'Ayọ̀'];
+    same(200, call('forms/submit.php', $prayer)[0], 'form without a database');
+    same(true, strpos(file_get_contents("$folder/prayer.csv"), "Ayọ̀") > 0 && strpos(file_get_contents("$folder/prayer.csv"), "'=cmd") > 0, 'is kept in a file');
+
+    $db->exec("CREATE DATABASE $name; USE $name; SET time_zone = '+01:00'");
+    foreach (['schema', 'seed'] as $file) {
+        load(file_get_contents(dirname(__DIR__, 2) . "/database/$file.sql"));
+    }
+
+    // What visitors get
+    [$status, $c] = call('api/content.php');
+    same([200, 4, 7, 4], [$status, count($c['episodes']), count($c['testimonies']), count($c['platforms'])], 'starting content');
+    same(['The Journey', 'Testimony Time', 'Prayer Time', 'Bible Reading', 'Talk Shows', 'Gospel Music', 'Moral Stories'], array_column($c['programmes'], 'name'), 'programmes, in order');
+    same(['photos/praying.webp', 'I need prayer'], [$c['programmes'][2]['photo'], $c['programmes'][2]['need']], 'what each one is for');
+    same([['story' => [], 'people' => []], ['whatsapp' => '', 'email' => '', 'whatsappChannel' => '']], [$c['about'], $c['contact']], 'empty details');
+    $plan = call('api/plan.php')[1]['days'];
+    same([365, ['day' => 1, 'reading' => 'Genesis 1–3', 'episode' => null]], [count($plan), $plan[0]], 'reading plan');
+
+    // Strangers
+    foreach (['admin.php', 'admin.php?list=messages', 'admin.php?list=episodes&id=1', 'session.php'] as $path) {
+        same(401, call("api/$path")[0], "$path for a stranger");
+        same(401, call("api/$path", null, 'worship_hour=' . str_repeat('a', 64))[0], "$path with an invented cookie");
+    }
+    same(401, call('api/admin.php?list=episodes&id=1', ['delete' => true])[0], 'a stranger deleting');
+    same(401, call('api/upload.php', ['type' => 'audio/mpeg', 'size' => 1])[0], 'a stranger uploading');
+    same(404, call('api/backup.php')[0], 'backup from the web');
+    foreach (['db', 'auth', 'r2'] as $script) {
+        same('', call("api/$script.php")[1], "$script.php alone says nothing");
+    }
+
+    // Making an admin and signing in
+    $me = ['email' => 'Me@Example.com ', 'password' => 'a good password'];
+    same(403, call('api/session.php', ['setup_code' => 'wrong'] + $me)[0], 'wrong setup code');
+    same(400, call('api/session.php', ['setup_code' => 'a-long-setup-code-1', 'password' => 'short'] + $me)[0], 'short password');
+    $made = call('api/session.php', ['setup_code' => 'a-long-setup-code-1'] + $me);
+    same([200, ['email' => 'me@example.com']], [$made[0], $made[1]], 'first admin');
+    same(1, preg_match('/^Set-Cookie: worship_hour=.*HttpOnly.*SameSite=Strict/mi', $made[2]), 'cookie is protected');
+    $first = cookie($made);
+    same(200, call('api/session.php', null, $first)[0], 'signed in');
+    same(0, (int) $db->query("SELECT COUNT(*) FROM sessions WHERE token_hash = '" . substr($first, 13) . "'")->fetchColumn(), 'the token itself is not stored');
+    file_put_contents($config, "name = \"$name\"\nsetup_code = \"\"\n");
+    same(403, call('api/session.php', ['setup_code' => ''] + $me)[0], 'an empty setup code never works');
+    $wrong = call('api/session.php', ['password' => 'not this one'] + $me);
+    $nobody = call('api/session.php', ['email' => 'no@example.com', 'password' => 'not this one']);
+    same([401, $wrong[1]], [$nobody[0], $nobody[1]], 'an unknown address looks like a wrong password');
+    same(400, call('api/session.php', ['email' => ['x'], 'password' => 'x'])[0], 'a list as email');
+    $second = cookie(call('api/session.php', $me));
+    same(200, call('api/session.php', null, $second)[0], 'signed in with the password');
+    same(200, call('api/session.php', ['sign_out' => true], $first)[0], 'sign out');
+    same([401, 200], [call('api/session.php', null, $first)[0], call('api/session.php', null, $second)[0]], 'only that one is signed out');
+    for ($i = 0, $status = 0; $i < 12 && $status !== 429; $i++) {
+        $status = call('api/session.php', ['password' => 'guess'] + $me)[0];
+    }
+    same(429, $status, 'guessing is stopped');
+    forget_tries();
+
+    $save = fn(string $query, array $body, array $headers = []) => call("api/admin.php?list=$query", $body, $second, $headers);
+    $read = fn(string $query) => call("api/admin.php?list=$query", null, $second)[1];
+
+    // Another site using the admin's browser
+    same(403, $save('events&id=1', ['delete' => true], ['Sec-Fetch-Site: cross-site'])[0], 'from another site');
+    same(403, $save('events&id=1', ['delete' => true], ['Sec-Fetch-Site: same-site'])[0], 'from a neighbour subdomain');
+    same(403, $save('events&id=1', ['delete' => true], ['Content-Type: text/plain'])[0], 'as a plain form');
+    same(8, count($read('events')['rows']), 'nothing was deleted');
+
+    // Episodes
+    $new = ['programme_id' => 1, 'slug' => 'e-yin-oluwa', 'title' => 'Ẹ yin "Olúwa" <b>&', 'notes' => "One & two\r\n\r\nThree\x0B", 'audio' => 'https://media.example.com/a.mp3', 'seconds' => 1800, 'bytes' => 500000000];
+    [$status, $episode] = $save('episodes', $new);
+    same([201, 0, null, 500000000], [$status, $episode['published'], $episode['links'], $episode['bytes']], 'a new episode is a draft');
+    $id = $episode['id'];
+    $out = fn() => array_column(call('api/content.php')[1]['episodes'], 'slug');
+    same(4, count($out()), 'a draft is not on the site');
+    same(404, call('episodes/page.php?slug=e-yin-oluwa')[0], 'a draft has no page');
+    same(false, strpos(call('api/rss.php')[1], '<item>'), 'samples and drafts are not in the feed');
+    same(200, $save("episodes&id=$id", ['published' => true, 'published_at' => date('Y-m-d', time() + 200000) . 'T08:00'])[0], 'planned for later');
+    same(4, count($out()), 'it waits');
+    same(1, call('api/admin.php', null, $second)[1]['scheduled'], 'overview');
+    $save("bible_plan&id=1", ['episode_id' => $id]);
+    same(null, call('api/plan.php')[1]['days'][0]['episode'], 'the plan does not give it away either');
+    [$status, $episode] = $save("episodes&id=$id", ['published_at' => '2020-02-29T08:30', 'links' => ['spotify' => 'https://open.spotify.com/x'], 'cover' => 'https://media.example.com/c.png']);
+    same([200, '2020-02-29 08:30:00', $new['title'], ['spotify' => 'https://open.spotify.com/x']], [$status, $episode['published_at'], $episode['title'], $episode['links']], 'only what is sent changes');
+    $shown = call('api/content.php')[1]['episodes'][4];
+    same(['e-yin-oluwa', 'The Journey', '2020-02-29', 1800, ['One & two', 'Three'], 'https://media.example.com/c.png'], [$shown['slug'], $shown['programme'], $shown['date'], $shown['seconds'], $shown['notes'], $shown['cover']], 'on the site');
+    same('e-yin-oluwa', call('api/plan.php')[1]['days'][0]['episode'], 'and in the plan');
+
+    $page = call('episodes/page.php?slug=e-yin-oluwa');
+    same(200, $page[0], 'its page');
+    foreach (['<title>Ẹ yin &quot;Olúwa&quot; &lt;b&gt;&amp; | Worship Hour Radio</title>', 'property="og:description" content="One &amp; two"', 'og:image" content="https://media.example.com/c.png"', '/episodes/e-yin-oluwa/"', 'twitter:card" content="summary"', '<div id="root">'] as $part) {
+        same(true, strpos($page[1], $part) !== false, "page has $part");
+    }
+    same([404, 404], [call('episodes/page.php?slug[]=x')[0], call("episodes/page.php?slug='%20OR%201=1--%20")[0]], 'odd addresses');
+
+    $feed = call('api/rss.php');
+    $xml = new SimpleXMLElement($feed[1]);
+    $item = $xml->channel->item;
+    same([1, $new['title'], "worship-hour-$id", 'Sat, 29 Feb 2020 08:30:00 +0100', '500000000', 'audio/mpeg', '1800'], [
+        count($item), (string) $item->title, (string) $item->guid, (string) $item->pubDate, (string) $item->enclosure['length'], (string) $item->enclosure['type'],
+        (string) $item->children('itunes', true)->duration,
+    ], 'podcast feed');
+
+    foreach ([
+        [['slug' => 'Bad Slug'] + $new, 400], [['slug' => "x\n"] + $new, 409 /* trimmed: x */, 'x'], [$new, 409], [['programme_id' => 99, 'slug' => 'y'] + $new, 409],
+        [['audio' => 'javascript:alert(1)', 'slug' => 'y'] + $new, 400], [['audio' => '../../x', 'slug' => 'y'] + $new, 400], [['title' => '  ', 'slug' => 'y'] + $new, 400],
+        [['seconds' => '12', 'slug' => 'y'] + $new, 400], [['seconds' => 99999999999, 'slug' => 'y'] + $new, 400], [['links' => ['evil' => 'https://x.com'], 'slug' => 'y'] + $new, 400],
+        [['links' => ['spotify' => 'javascript:x'], 'slug' => 'y'] + $new, 400], [['published_at' => '2021-02-29 10:00', 'slug' => 'y'] + $new, 400], [['id' => 5, 'slug' => 'y'] + $new, 400],
+        [['title' => str_repeat('ẹ', 201), 'slug' => 'y'] + $new, 400], [['title' => ['a'], 'slug' => 'y'] + $new, 400], [['id`=1;--' => 1], 400], [[], 400],
+    ] as $try) {
+        if (isset($try[2])) {
+            $save('episodes', ['slug' => $try[2]] + $new);
+        }
+        same($try[1], $save('episodes', $try[0])[0], 'episode ' . json_encode($try[0]));
+    }
+    same(201, $save('episodes', ['title' => str_repeat('ẹ', 200), 'slug' => 'long'] + $new)[0], '200 accented letters fit');
+
+    // The other lists
+    same(409, $save('programmes&id=1', ['delete' => true])[0], 'a programme with episodes stays');
+    same(201, $save('programmes', ['name' => 'Talk', 'cover' => 'bible'])[0], 'new programme');
+    same(409, $save('programmes', ['name' => 'Talk', 'cover' => 'bible'])[0], 'twice');
+    $save('programmes&id=1', ['active' => false]);
+    same([3, false], [count($out()), strpos(call('api/rss.php')[1], '<item>')], 'a programme that is off takes its episodes along');
+    $save('programmes&id=1', ['active' => true]);
+    same(201, $save('events', ['name' => 'Today', 'date' => date('Y-m-d'), 'text' => 'x', 'link' => ''])[0], 'new event');
+    same(400, $save('events', ['name' => 'x', 'date' => '2027-13-01', 'text' => 'x'])[0], 'month 13');
+    same(201, $save('events', ['name' => 'Over', 'date' => '2020-01-01', 'text' => 'x'])[0], 'old event');
+    same(false, in_array('Over', array_column(call('api/content.php')[1]['events'], 'name'), true), 'past events are hidden');
+    same(201, $save('testimonies', ['name' => 'Ayọ̀', 'source' => 'Akure', 'text' => 'He did it.'])[0], 'new testimony');
+    [$status, $release] = $save('releases', ['minister' => 'A', 'song' => 'B', 'signed_on' => '2026-12-01', 'worldwide' => true, 'episode_id' => $id]);
+    same([201, 1, 0, $id], [$status, $release['worldwide'], $release['sync'], $release['episode_id']], 'permission');
+    same(400, $save('bible_plan', ['reading' => 'x'])[0], 'the plan has 365 days');
+    same(400, $save('site&id=1', ['delete' => true])[0], 'site details stay');
+    same(200, $save('site&id=1', ['whatsapp' => '2348012345678', 'email' => 'hi@example.com', 'spotify' => 'https://x.com/show', 'podcast_cover' => 'https://m.example.com/p.jpg', 'story' => "A\n\nB", 'people' => [['name' => 'Ada', 'role' => 'Host']]])[0], 'site details');
+    foreach ([['whatsapp' => '+234 80'], ['email' => 'x'], ['spotify' => 'x.com'], ['people' => ['a' => 1]], ['people' => [['name' => 'A', 'role' => 'B', 'photo' => 'javascript:x']]]] as $bad) {
+        same(400, $save('site&id=1', $bad)[0], 'site ' . json_encode($bad));
+    }
+    $c = call('api/content.php')[1];
+    same(['https://x.com/show', ['A', 'B'], 'Ada', '2348012345678'], [$c['platforms'][0]['url'], $c['about']['story'], $c['about']['people'][0]['name'], $c['contact']['whatsapp']], 'shown on the site');
+    same(true, strpos(call('api/rss.php')[1], '<itunes:email>hi@example.com</itunes:email>') !== false, 'and in the feed');
+    $words = array_column($read('words')['rows'], 'id', 'name');
+    same([200, 200, 200], [$save("words&id={$words['hero.title']}", ['value' => "Ẹ káàbọ̀\nhome"])[0], $save("words&id={$words['hero.photo_wide']}", ['value' => 'https://media.example.com/h.jpg'])[0], $save("words&id={$words['feature.prayer']}", ['value' => 'off'])[0]], 'wording, a photo and a switch');
+    $shown = call('api/content.php')[1]['words'];
+    same(["Ẹ káàbọ̀\nhome", 'https://media.example.com/h.jpg', 'off', 'on'], [$shown['hero.title'], $shown['hero.photo_wide'], $shown['feature.prayer'], $shown['feature.events']], 'are on the site');
+    foreach ([['hero.photo_wide', 'javascript:x'], ['feature.prayer', 'maybe'], ['feature.prayer', ''], ['hero.title', str_repeat('x', 1001)]] as [$word, $bad]) {
+        same(400, $save("words&id={$words[$word]}", ['value' => $bad])[0], "$word cannot be that");
+    }
+    same([400, 400, 400], [$save('words', ['value' => 'x'])[0], $save("words&id={$words['hero.title']}", ['name' => 'x'])[0], $save("words&id={$words['hero.title']}", ['delete' => true])[0]], 'the list itself is fixed');
+    foreach (['admins', 'sessions', 'nothing', 'episodes`'] as $list) {
+        same(404, call('api/admin.php?list=' . urlencode($list), null, $second)[0], "list $list");
+    }
+    same([404, 404, 404], [$save('episodes&id=999', ['title' => 'x'])[0], $save('episodes&id=abc', ['title' => 'x'])[0], call('api/admin.php?list[]=x', null, $second)[0]], 'things that do not exist');
+
+    // Forms
+    forget_tries();
+    same(200, call('forms/submit.php', ['form' => 'journey', 'name' => 'Ẹniọlá', 'town' => 'Ondo', 'contact' => '080', 'song' => '=1+1'])[0], 'form');
+    $message = $read('messages')['rows'][0];
+    same(['journey', 'Ẹniọlá', '=1+1', 0], [$message['form'], $message['name'], $message['song'], $message['handled']], 'in the inbox as written');
+    foreach ([['form' => 'journey', 'name' => 'x'], ['form' => 'admins'], ['form' => 'prayer', 'message' => 'x', 'leave_empty' => 'bot'], ['form' => 'prayer', 'message' => ['x']], ['form' => 'prayer', 'message' => str_repeat('x', 20001)]] as $bad) {
+        same(400, call('forms/submit.php', $bad)[0], 'bad form');
+    }
+    same(200, call('forms/submit.php', ['form' => 'prayer', 'message' => str_repeat('ẹ', 6600)])[0], 'a long prayer fits');
+    same([400, 400], [$save("messages&id={$message['id']}", ['message' => 'changed'])[0], $save('messages', ['handled' => true])[0]], 'messages cannot be rewritten or invented');
+    same(1, $save("messages&id={$message['id']}", ['handled' => true])[1]['handled'], 'ticked off');
+    for ($i = 2; $i < 20; $i++) {
+        same(200, call('forms/submit.php', ['form' => 'prayer', 'message' => 'x'])[0], 'form ' . $i);
+    }
+    same(429, call('forms/submit.php', ['form' => 'prayer', 'message' => 'x'])[0], 'the 21st in an hour');
+
+    // Uploads. The first check is the worked example in Amazon's documentation of this signature.
+    require dirname(__DIR__) . '/public/api/r2.php';
+    same('aeeed9bbccd4d02ee5c0109b86d86835f995330da4c265957d157751f604d404', substr(signed_url('GET', 'examplebucket.s3.amazonaws.com', '/test.txt', [], 'AKIAIOSFODNN7EXAMPLE', 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY', 'us-east-1', 86400, 1369353600), -64), 'signature');
+    $file = ['type' => 'audio/mpeg', 'size' => 1000, 'name' => '../../My Sông (1).mp3'];
+    $upload = fn(array $body) => call('api/upload.php', $body, $second);
+    same(503, $upload($file)[0], 'uploads before R2 is set up');
+    file_put_contents($config, $lines . "r2_account = \"acc\"\nr2_key = \"k\"\nr2_secret = \"very-secret\"\nr2_bucket = \"media\"\nr2_public = \"https://media.example.com/\"\n");
+    [$status, $links] = $upload($file);
+    same([200, 1, 1], [$status, preg_match('~^https://media\.example\.com/audio/\d{4}/\d\d/my-s-ng-1-[0-9a-f]{12}\.mp3$~', $links['url']), preg_match('~^https://acc\.r2\.cloudflarestorage\.com/media/audio/.*SignedHeaders=content-type%3Bhost~', $links['upload_url'])], 'upload address');
+    same(false, strpos(json_encode($links), 'very-secret'), 'the secret stays here');
+    foreach ([['type' => 'text/html'], ['type' => 'image/svg+xml'], ['size' => 0], ['size' => 600 * 1048576], ['size' => '9'], ['type' => ['x']]] as $bad) {
+        same(400, $upload($bad + $file)[0], 'upload ' . json_encode($bad));
+    }
+
+    // Backup, and putting it back
+    file_put_contents($config, $lines);
+    $backup = proc_open([PHP_BINARY, "$dist/api/backup.php"], [1 => ['pipe', 'w']], $pipes, null, $env);
+    $said = stream_get_contents($pipes[1]);
+    same([0, 'Saved'], [proc_close($backup), substr($said, 0, 5)], "backup: $said");
+    $tables = ['programmes', 'episodes', 'events', 'bible_plan', 'messages', 'testimonies', 'releases', 'site', 'words', 'admins'];
+    $all = fn() => array_map(fn($table) => $db->query("SELECT * FROM $table")->fetchAll(PDO::FETCH_ASSOC), $tables);
+    $before = $all();
+    $db->exec("DROP DATABASE $name; CREATE DATABASE $name; USE $name; SET time_zone = '+01:00'");
+    load(gzdecode(file_get_contents(glob("$folder/backups/*.sql.gz")[0])));
+    same(true, $before === $all(), 'everything is back');
+    same(401, call('api/session.php', null, $second)[0], 'signed out after a restore');
+
+    same(200, $save("episodes&id=$id", ['delete' => true])[0] === 401 ? 200 : 0, 'and cannot save');
+    $second = cookie(call('api/session.php', $me));
+    same(200, call("api/admin.php?list=episodes&id=$id", ['delete' => true], $second)[0], 'delete an episode');
+    same([null, null], [call('api/admin.php?list=bible_plan&id=1', null, $second)[1]['episode_id'], call('api/admin.php?list=releases&id=1', null, $second)[1]['episode_id']], 'the plan and the permission stay');
+    $db->exec('DELETE FROM episodes; DELETE FROM testimonies');
+    same([200, []], [call('api/content.php')[0], call('api/content.php')[1]['episodes']], 'an empty station');
+    same(200, call('api/rss.php')[0], 'an empty feed');
+    echo 'PHP ' . PHP_VERSION . ": all $count checks passed\n";
+} catch (Throwable $e) {
+    echo 'PHP ' . PHP_VERSION . " FAILED after $count checks: {$e->getMessage()}\n" . implode('', array_slice(preg_grep('/Worship|PHP /', file("$folder/log.txt") ?: []), -4));
+    $failed = true;
+} finally {
+    if ($server) {
+        proc_terminate($server);
+        proc_close($server);
+    }
+    $db->exec("DROP DATABASE IF EXISTS $name");
+    array_map('unlink', array_merge(glob("$folder/backups/*"), glob("$folder/*.*")));
+    @rmdir("$folder/backups");
+    rmdir($folder);
+}
+exit(isset($failed) ? 1 : 0);

@@ -1,0 +1,126 @@
+-- Worship Hour Radio tables. Works on MySQL 5.7+ and MariaDB 10.3+.
+-- Import into an empty database, then import seed.sql.
+SET NAMES utf8mb4;
+
+CREATE TABLE programmes (
+  id         INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  name       VARCHAR(100) NOT NULL UNIQUE,
+  line       VARCHAR(255) NOT NULL DEFAULT '' COMMENT 'One sentence about it',
+  cover      VARCHAR(500) NOT NULL COMMENT 'A name in covers/ without .webp or .jpg, or the address of an uploaded picture',
+  photo      VARCHAR(500) NOT NULL DEFAULT '' COMMENT 'With a photo it shows in the row on the home page, without one under There is more to hear',
+  need       VARCHAR(100) NOT NULL DEFAULT '' COMMENT 'e.g. I need prayer. Puts it under What do you need to hear today, once it has an episode',
+  active     TINYINT(1)   NOT NULL DEFAULT 1 COMMENT '0 hides it and all its episodes',
+  sort_order INT          NOT NULL DEFAULT 0
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE episodes (
+  id           INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  programme_id INT UNSIGNED NOT NULL,
+  slug         VARCHAR(100) NOT NULL UNIQUE COMMENT 'Its address: /episodes/slug/',
+  title        VARCHAR(200) NOT NULL,
+  notes        TEXT         NOT NULL COMMENT 'A blank line starts a new paragraph',
+  transcript   MEDIUMTEXT   NULL,
+  cover        VARCHAR(500) NOT NULL DEFAULT '' COMMENT 'Empty: the programme''s cover',
+  audio        VARCHAR(500) NOT NULL,
+  bytes        BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Size of the audio file. The podcast feed needs it',
+  seconds      INT UNSIGNED NOT NULL,
+  links        JSON         NULL COMMENT 'Its page on a platform, e.g. {"spotify": "https://..."}',
+  published    TINYINT(1)   NOT NULL DEFAULT 0,
+  published_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Nigerian time. In the future, it waits until then',
+  KEY latest (published, published_at),
+  CONSTRAINT episode_programme FOREIGN KEY (programme_id) REFERENCES programmes (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE events (
+  id    INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  name  VARCHAR(150) NOT NULL,
+  date  DATE         NOT NULL,
+  text  VARCHAR(500) NOT NULL,
+  verse VARCHAR(100) NOT NULL DEFAULT '',
+  place VARCHAR(200) NOT NULL DEFAULT '',
+  link  VARCHAR(500) NOT NULL DEFAULT '',
+  KEY soonest (date)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE bible_plan (
+  id         SMALLINT UNSIGNED NOT NULL PRIMARY KEY COMMENT 'Day 1 to 365',
+  reading    VARCHAR(200) NOT NULL,
+  episode_id INT UNSIGNED NULL,
+  CONSTRAINT plan_episode FOREIGN KEY (episode_id) REFERENCES episodes (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- What people send with the forms. Private: only the admin may read it.
+CREATE TABLE messages (
+  id          INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  form        ENUM('testimony', 'prayer', 'journey') NOT NULL,
+  received_at DATETIME     NOT NULL,
+  name        VARCHAR(800) NOT NULL DEFAULT '',
+  town        VARCHAR(800) NOT NULL DEFAULT '',
+  contact     VARCHAR(800) NOT NULL DEFAULT '',
+  song        VARCHAR(800) NOT NULL DEFAULT '',
+  link        VARCHAR(800) NOT NULL DEFAULT '',
+  on_air      VARCHAR(800) NOT NULL DEFAULT '' COMMENT 'May we share it on air?',
+  message     TEXT         NOT NULL,
+  handled     TINYINT(1)   NOT NULL DEFAULT 0,
+  KEY inbox (handled, received_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE testimonies (
+  id         INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  name       VARCHAR(100) NOT NULL,
+  source     VARCHAR(100) NOT NULL DEFAULT '' COMMENT 'A town, or where it is in the Bible',
+  text       VARCHAR(600) NOT NULL,
+  sort_order INT          NOT NULL DEFAULT 0
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Permission from ministers to use their songs
+CREATE TABLE releases (
+  id         INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  minister   VARCHAR(150) NOT NULL,
+  song       VARCHAR(200) NOT NULL,
+  contact    VARCHAR(200) NOT NULL DEFAULT '',
+  signed_on  DATE         NULL,
+  form_note  VARCHAR(500) NOT NULL DEFAULT '' COMMENT 'Where the signed form is kept. Not a public link',
+  worldwide  TINYINT(1)   NOT NULL DEFAULT 0 COMMENT 'May go out in every country and on every platform',
+  sync       TINYINT(1)   NOT NULL DEFAULT 0 COMMENT 'May be used under video',
+  episode_id INT UNSIGNED NULL,
+  CONSTRAINT release_episode FOREIGN KEY (episode_id) REFERENCES episodes (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- One row: links and words that belong to the whole site. Whatever is empty stays hidden.
+CREATE TABLE site (
+  id               TINYINT UNSIGNED NOT NULL PRIMARY KEY,
+  spotify          VARCHAR(500) NOT NULL DEFAULT '',
+  applepodcasts    VARCHAR(500) NOT NULL DEFAULT '',
+  amazonmusic      VARCHAR(500) NOT NULL DEFAULT '',
+  youtube          VARCHAR(500) NOT NULL DEFAULT '',
+  whatsapp         VARCHAR(20)  NOT NULL DEFAULT '' COMMENT 'Digits only, with the country code',
+  whatsapp_channel VARCHAR(500) NOT NULL DEFAULT '',
+  email            VARCHAR(254) NOT NULL DEFAULT '' COMMENT 'Public. The podcast directories write to it too',
+  podcast_cover    VARCHAR(500) NOT NULL DEFAULT '' COMMENT 'Square JPG or PNG, 1400 to 3000 pixels wide',
+  story            TEXT         NULL COMMENT 'How it started. A blank line starts a new paragraph',
+  people           JSON         NULL COMMENT '[{"name": "", "role": "", "photo": ""}]'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Headings, texts, photos and on/off switches. The starting values are the same as in web/src/words.json.
+CREATE TABLE words (
+  id    INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  name  VARCHAR(50)   NOT NULL UNIQUE COMMENT 'The code looks it up by this. Do not change it',
+  page  VARCHAR(50)   NOT NULL,
+  label VARCHAR(100)  NOT NULL,
+  kind  ENUM('text', 'photo', 'switch') NOT NULL,
+  value VARCHAR(1000) NOT NULL DEFAULT '' COMMENT 'A switch is on or off. Empty: back to the original'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE admins (
+  id            INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  email         VARCHAR(190) NOT NULL UNIQUE,
+  password_hash VARCHAR(255) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE sessions (
+  token_hash CHAR(64)     CHARACTER SET ascii NOT NULL PRIMARY KEY COMMENT 'Never the token itself',
+  admin_id   INT UNSIGNED NOT NULL,
+  expires_at DATETIME     NOT NULL,
+  CONSTRAINT session_admin FOREIGN KEY (admin_id) REFERENCES admins (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

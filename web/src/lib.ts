@@ -1,7 +1,10 @@
 import type { Episode, Event, platforms } from './content'
 
-/** Address of a file in public/, wherever the site is hosted. */
-export const asset = (path: string) => import.meta.env.BASE_URL + path
+/** Address of a file in public/, wherever the site is hosted. Uploaded files already have a full address. */
+export const asset = (path: string) => (/^https?:/.test(path) ? path : import.meta.env.BASE_URL + path)
+
+/** The small webp for the page, or the large jpg for the lock screen. An uploaded cover is one file for both. */
+export const coverImage = ({ cover }: Episode, type: 'webp' | 'jpg' = 'webp') => asset(cover.includes('/') ? cover : `covers/${cover}.${type}`)
 
 /** 75 -> "1:15", 3675 -> "1:01:15" */
 export function clock(seconds: number) {
@@ -17,6 +20,19 @@ const day = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'U
 /** "14 min • Dec 22, 2026" */
 export const episodeInfo = ({ seconds, date }: Episode) =>
   `${seconds < 60 ? `${seconds} sec` : `${Math.round(seconds / 60)} min`} • ${day.format(new Date(date))}`
+
+/** What to offer after an episode: the programme's next older one, else the next in the list, else the newest. */
+export function nextEpisode(episodes: Episode[], current: Episode) {
+  const at = episodes.findIndex((e) => e.slug === current.slug)
+  const older = episodes.slice(at + 1)
+  return older.find((e) => e.programme === current.programme) ?? older.at(0) ?? episodes.find((e) => e.slug !== current.slug)
+}
+
+/** A reading such as "Genesis 49–50; Exodus 1–2" on Bible Gateway, in the King James Version */
+export const bibleLink = (reading: string) => `https://www.biblegateway.com/passage/?search=${encodeURIComponent(reading.replaceAll('–', '-'))}&version=KJV`
+
+/** The samples' addresses start with sample- */
+export const hasSamples = (episodes: Episode[]) => episodes.some((e) => e.slug.startsWith('sample-'))
 
 /** Today's and later events, soonest first. today is YYYY-MM-DD. */
 export const upcoming = (events: Event[], today = new Date().toLocaleDateString('en-CA')) =>

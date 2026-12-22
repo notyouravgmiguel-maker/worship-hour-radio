@@ -1,8 +1,8 @@
 import { ChevronUp, Pause, Play, RotateCcw, RotateCw, X } from 'lucide-react'
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import { useLocation, useNavigate } from 'react-router'
-import type { Episode } from '../content'
-import { asset, clock, load, save } from '../lib'
+import { episodes, type Episode } from '../content'
+import { clock, coverImage, load, nextEpisode, save } from '../lib'
 import { BrandLogo } from './BrandLogo'
 import { NowPlaying } from './NowPlaying'
 import { whatsappShare } from './Share'
@@ -30,6 +30,8 @@ export function Player({ audio, episode, playing, onPlaying, onToggle, onClose }
   const [time, setTime] = useState(0)
   const [duration, setDuration] = useState(0)
   const [failed, setFailed] = useState(false)
+  const [ended, setEnded] = useState(false)
+  const next = ended && episode ? nextEpisode(episodes, episode) : undefined
   const [speed, setSpeed] = useState(() => load('speed', 1))
   // Where the slider is being dragged to; the sound follows on release, not at every step on the way
   const [scrub, setScrub] = useState<number | null>(null)
@@ -82,7 +84,7 @@ export function Player({ audio, episode, playing, onPlaying, onToggle, onClose }
       title: episode.title,
       artist: episode.programme,
       album: 'Worship Hour Radio',
-      artwork: [{ src: asset(`covers/${episode.cover}.jpg`), sizes: '1400x1400', type: 'image/jpeg' }],
+      artwork: [{ src: coverImage(episode, 'jpg'), sizes: '1400x1400' }],
     })
     const actions: [MediaSessionAction, MediaSessionActionHandler][] = [
       ['play', () => void audio.current?.play()],
@@ -112,6 +114,7 @@ export function Player({ audio, episode, playing, onPlaying, onToggle, onClose }
 
   const status = failed ? 'Could not load. Try again.' : episode?.programme
 
+  const played = `${duration ? (shown / duration) * 100 : 0}%`
   const slider = (className: string) => (
     <input
       type="range"
@@ -132,14 +135,14 @@ export function Player({ audio, episode, playing, onPlaying, onToggle, onClose }
       aria-label="Position"
       aria-valuetext={`${clock(shown)} of ${clock(duration)}`}
       className={`seek ${className}`}
-      style={{ '--played': `${duration ? (shown / duration) * 100 : 0}%` } as CSSProperties}
+      style={{ '--played': played } as CSSProperties}
     />
   )
 
   const jump = (by: number, label: string, large: boolean) => {
     const Icon = by < 0 ? RotateCcw : RotateCw
     return (
-      <button type="button" onClick={() => skip(by)} aria-label={label} className={`${round} ${large ? 'size-14' : 'size-11'}`}>
+      <button type="button" onClick={() => skip(by)} aria-label={label} className={`${round} ${large ? 'size-14' : 'size-11 max-md:hidden'}`}>
         <span className="relative grid place-items-center">
           <Icon size={large ? 40 : 30} strokeWidth={1.5} aria-hidden />
           <span aria-hidden className={`absolute font-bold ${large ? 'text-xs' : 'text-[0.625rem]'}`}>{Math.abs(by)}</span>
@@ -181,19 +184,31 @@ export function Player({ audio, episode, playing, onPlaying, onToggle, onClose }
     </button>
   )
 
+  // Offered, not started: someone may be falling asleep to this
+  const upNext = next && (
+    <button type="button" onClick={() => onToggle(next)} className="flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-xl bg-white/10 px-4 py-2 text-left transition hover:bg-white/20">
+      <Play size={18} fill="currentColor" className="shrink-0 text-amber" aria-hidden />
+      <span className="min-w-0 truncate"><span className="text-white/75">Play next:</span> {next.title}</span>
+    </button>
+  )
+
   return (
     <>
       {/* Always present, so the first tap can start it: phones block sound that starts later */}
       <audio
         ref={audio}
         preload="none"
-        onPlay={() => onPlaying(true)}
+        onPlay={() => {
+          onPlaying(true)
+          setEnded(false)
+        }}
         onPause={(e) => {
           onPlaying(false)
           if (episode) savePosition(episode.slug, e.currentTarget.currentTime)
         }}
         onLoadStart={() => {
           setFailed(false)
+          setEnded(false)
           setTime(0)
           setScrub(null)
           setDuration(0)
@@ -215,6 +230,7 @@ export function Player({ audio, episode, playing, onPlaying, onToggle, onClose }
         }}
         onEnded={() => {
           onPlaying(false)
+          setEnded(true)
           if (episode) savePosition(episode.slug)
         }}
         onError={() => {
@@ -226,13 +242,16 @@ export function Player({ audio, episode, playing, onPlaying, onToggle, onClose }
         <section
           data-player
           aria-label="Audio player"
-          className="sticky bottom-0 z-30 bg-ink text-white shadow-[0_-8px_30px_rgb(0_0_0/0.25)] transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none starting:translate-y-full"
+          className="relative bg-ink text-white shadow-[0_-8px_30px_rgb(0_0_0/0.25)] transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none max-md:frosted max-md:mx-3 max-md:mb-2 max-md:overflow-hidden max-md:rounded-2xl max-md:border max-md:border-white/10 max-md:bg-ink/85 starting:translate-y-full"
         >
-          {slider('absolute inset-x-0 top-0 -translate-y-1/2')}
-          <div className="wrap grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 pt-3 pb-2 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:pb-3">
+          {slider('absolute inset-x-0 top-0 -translate-y-1/2 max-md:hidden')}
+          {/* On a phone the bar only shows how far it is: moving it, and the skip buttons, are in the big player */}
+          <div aria-hidden className="absolute inset-x-0 bottom-0 h-0.5 origin-left bg-amber md:hidden" style={{ width: played }} />
+          {upNext && <div data-next className="wrap pt-3 max-md:px-2 max-md:pt-2">{upNext}</div>}
+          <div className="wrap grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-4 py-3 max-md:gap-x-1 max-md:p-2 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
             <button type="button" onClick={expand} aria-haspopup="dialog" aria-label={`Open the big player: ${episode.title}`} className="group flex min-w-0 cursor-pointer items-center gap-3 text-left">
               <span className="relative shrink-0 overflow-hidden rounded-lg">
-                <img src={asset(`covers/${episode.cover}.webp`)} alt="" width={48} height={48} className="size-12" />
+                <img src={coverImage(episode)} alt="" width={48} height={48} className="size-12" />
                 <span className="absolute inset-0 grid place-items-center bg-black/55 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
                   <ChevronUp size={26} aria-hidden />
                 </span>
@@ -242,16 +261,13 @@ export function Player({ audio, episode, playing, onPlaying, onToggle, onClose }
                 <span className="block truncate text-sm text-white/70">{status}</span>
               </span>
             </button>
-            <div className="order-last col-span-2 mx-auto flex w-full max-w-sm items-center justify-between gap-2 md:order-none md:col-span-1 md:w-auto md:gap-3">
-              <span className="w-14 text-sm text-white/70 tabular-nums">{clock(shown)}</span>
+            <div className="flex items-center justify-between gap-3">
+              <span className="w-14 text-sm text-white/70 tabular-nums max-md:hidden">{clock(shown)}</span>
               {buttons(false)}
-              <span className="w-14 text-right text-sm text-white/70 tabular-nums">{clock(duration)}</span>
+              <span className="w-14 text-right text-sm text-white/70 tabular-nums max-md:hidden">{clock(duration)}</span>
             </div>
             <div className="flex items-center justify-end gap-1">
               <span className="hidden md:block">{speedButton}</span>
-              <button type="button" onClick={expand} aria-label="Open the big player" aria-haspopup="dialog" className={`${round} size-11 md:hidden`}>
-                <ChevronUp size={22} aria-hidden />
-              </button>
               <button type="button" onClick={onClose} aria-label="Close player" className={`${round} size-11`}>
                 <X size={20} aria-hidden />
               </button>
@@ -273,6 +289,7 @@ export function Player({ audio, episode, playing, onPlaying, onToggle, onClose }
               <BrandLogo brand="whatsapp" className="size-7" />
             </a>
           </div>
+          {upNext && <div className="mt-5">{upNext}</div>}
         </NowPlaying>
       )}
     </>

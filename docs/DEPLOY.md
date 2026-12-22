@@ -28,21 +28,84 @@ When you are ready to replace your main homepage:
 - Change `DEPLOYPATH` in `.cpanel.yml` from `$HOME/public_html/wrship/` to `$HOME/public_html/`.
 - Push to `main`, wait for the GitHub Action to finish, then in cPanel click **Update from Remote** → **Deploy HEAD Commit**.
 
-## Reading what people send
+## Setting up the database (once)
 
-The three forms (testimony, prayer, The Journey) save to `worship-hour-forms/` in your cPanel home folder, next to `public_html` and not inside it, so nobody can open it from the web. The folder appears after the first message.
+Until this is done the site shows its built-in samples, so nothing breaks.
 
-- In **cPanel → File Manager**, download `testimony.csv`, `prayer.csv` or `journey.csv` and open it in Excel.
-- For an email each time something arrives, create `notify.txt` in that folder with only your email address in it. The email says that something came, not what it says.
-- People write private things here. Delete rows you no longer need.
+1. **cPanel → MySQL® Databases:** create a database, create a user with a strong password, and add the user to the database with **All Privileges**. cPanel puts your account name in front of both names.
+2. **cPanel → phpMyAdmin:** click the new database on the left, open **Import**, and import [`database/schema.sql`](../database/schema.sql), then [`database/seed.sql`](../database/seed.sql).
+3. **cPanel → File Manager:** in your home folder, next to `public_html` and **not inside it**, create `worship-hour.env`:
 
-## Trying the forms on your computer
+   ```ini
+   host = "localhost"
+   name = "account_database"
+   user = "account_user"
+   password = "the password"
+   setup_code = "at least 16 letters and numbers you make up"
+   ```
 
-The forms need PHP. In `web/`, run this next to `npm run dev`:
+   Never put this file or the password in the GitHub repository: it is public. If the password contains a `"`, choose another one.
+4. Open `https://yourdomain.com/wrship/api/content.php`. It should show programmes and episodes. If it says the content is not available, check the first four lines in the file; the reason is in cPanel's error log.
+
+`setup_code` is what lets you make your admin account, and set a new password if you forget it. Empty it (`setup_code = ""`) after you have signed in.
+
+## Setting up uploads (Cloudflare R2)
+
+1. In the Cloudflare dashboard, open **R2** and create two buckets: `worshiphr-media` and `worshiphr-backups`. Leave the second one private.
+2. In `worshiphr-media` → **Settings**, connect a custom domain such as `media.yourdomain.com`, and add this **CORS policy** with your own address:
+
+   ```json
+   [{ "AllowedOrigins": ["https://yourdomain.com", "http://localhost:5173"], "AllowedMethods": ["GET", "HEAD", "PUT"], "AllowedHeaders": ["content-type"], "MaxAgeSeconds": 3600 }]
+   ```
+3. Create an **R2 API token** with **Object Read & Write** for these two buckets only.
+4. Add these lines to `worship-hour.env`:
+
+   ```ini
+   r2_account = "your Cloudflare account ID"
+   r2_key = "Access Key ID"
+   r2_secret = "Secret Access Key"
+   r2_bucket = "worshiphr-media"
+   r2_public = "https://media.yourdomain.com"
+   r2_backup_bucket = "worshiphr-backups"
+   ```
+
+## Weekly backup
+
+In **cPanel → Cron Jobs**, add this once a week (use your account name):
+
+```
+/usr/local/bin/php /home/account/public_html/wrship/api/backup.php
+```
+
+It keeps the newest 8 backups in `worship-hour-backups/` in your home folder, and copies each one to R2 when that is set up. cPanel emails you what it says. To put one back, import the `.sql.gz` file in phpMyAdmin: it replaces everything that is there now.
+
+## Podcast feed
+
+The address is `https://yourdomain.com/api/rss.php`. Before you give it to Spotify, Apple Podcasts and Amazon Music:
+
+- Move to your final domain first. The directories remember the address.
+- Fill in the public email and the podcast cover (square JPG or PNG, 1400 to 3000 pixels wide).
+- Have at least one real episode out. The samples never go into the feed.
+
+## The database on your computer
+
+With WAMP running and the project in `C:\wamp\www\worshiphr`, create a database called `worshiphr` in phpMyAdmin and import the same two files. `npm run dev` then reads from it through WAMP.
+
+The forms work too: messages go into the `messages` table. To add `setup_code` or R2 lines on your computer, put them in `C:\wamp\worship-hour.env`.
+
+To check every script, run this in `web/` after `npm run build`. It makes its own database and removes it afterwards:
 
 ```powershell
-$env:WORSHIP_DATA_DIR = "$env:TEMP\worship-hour-forms"; C:\wamp\bin\php\php8.2.0\php.exe -S 127.0.0.1:8099 -t public
+C:\wamp\bin\php\php8.2.0\php.exe test/api.test.php
 ```
+
+## Reading what people send
+
+The three forms (testimony, prayer, The Journey) go into the `messages` table. Until the admin pages are built, read them in **cPanel → phpMyAdmin**.
+
+- When the database is down or not set up yet, messages go into `testimony.csv`, `prayer.csv` or `journey.csv` in `worship-hour-forms/` instead, in your cPanel home folder. Look there once after setting up the database: older messages are not moved.
+- For an email each time something arrives, create `notify.txt` in that folder with only your email address in it. The email says that something came, not what it says.
+- People write private things here. Delete what you no longer need.
 
 ## Good to know
 

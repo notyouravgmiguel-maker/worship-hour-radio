@@ -6,7 +6,7 @@ import { ListenOn } from '../components/ListenOn'
 import { PlayButton } from '../components/PlayButton'
 import { Share } from '../components/Share'
 import { contact, episodes } from '../content'
-import { asset, episodeInfo } from '../lib'
+import { coverImage, episodeInfo } from '../lib'
 import { NotFound } from './NotFound'
 
 export function EpisodePage() {
@@ -25,9 +25,9 @@ export function EpisodePage() {
   const more = [...others.filter((e) => e.programme === episode.programme), ...others.filter((e) => e.programme !== episode.programme)].slice(0, 4)
 
   return (
-    <div className="wrap pt-28 pb-20 sm:pt-36">
-      <article className="grid grid-cols-1 gap-10 md:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] lg:gap-16">
-        <img src={asset(`covers/${episode.cover}.webp`)} alt="" width={640} height={640} className="aspect-square w-full max-w-sm rounded-3xl bg-line" />
+    <div className="wrap pt-20 pb-6 sm:pt-36 sm:pb-20">
+      <article className="grid grid-cols-1 gap-5 sm:gap-10 md:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] lg:gap-16">
+        <img src={coverImage(episode)} alt="" width={640} height={640} className="aspect-square w-full max-w-sm rounded-3xl bg-line max-md:mx-auto max-md:max-w-60" />
         <div>
           <Link to={`/episodes/?programme=${encodeURIComponent(episode.programme)}`} className="inline-block py-2 text-slate underline underline-offset-4 hover:text-fg">{episode.programme}</Link>
           <h1 className="mt-1 text-3xl leading-tight wrap-anywhere sm:text-5xl sm:leading-[1.05]">{episode.title}</h1>
@@ -53,7 +53,7 @@ export function EpisodePage() {
         </div>
       </article>
       {more.length > 0 && (
-        <section className="mt-20">
+        <section className="mt-10 sm:mt-20">
           <h2 className="text-3xl">More to hear</h2>
           <EpisodeGrid episodes={more} playingSlug={playingSlug} toggle={toggle} />
         </section>

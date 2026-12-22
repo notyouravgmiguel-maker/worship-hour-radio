@@ -1,19 +1,22 @@
 import { motion, type Variants } from 'framer-motion'
 import { Link } from 'react-router'
 import { Logo } from '@/components/Logo'
+import { linked, words } from '@/content'
 
 const columns = [
-  { heading: 'Listen', links: [['All episodes', '/episodes/'], ['Programmes', '/#programmes'], ['Events', '/events/'], ['What do you need?', '/#listen']] },
-  { heading: 'Take part', links: [['Share your testimony', '/testimony/'], ['Ask for prayer', '/prayer/'], ['Be on The Journey', '/journey/']] },
+  { heading: 'Listen', links: [['All episodes', '/episodes/'], ['Programmes', '/#programmes'], ['Bible plan', '/bible-plan/'], ['Events', '/events/'], ['What do you need?', '/#listen']] },
+  { heading: 'Take part', links: [[words('testimony.title'), '/testimony/'], [words('prayer.title'), '/prayer/'], [words('journey.title'), '/journey/']] },
   { heading: 'Worship Hour', links: [['About', '/about/'], ['Contact', '/#contact']] },
 ]
+  .map((column) => ({ ...column, links: column.links.filter(([, to]) => linked(to)) }))
+  .filter((column) => column.links.length > 0)
 
 const group: Variants = { hidden: {}, visible: { transition: { staggerChildren: 0.1, delayChildren: 0.05 } } }
 const item: Variants = { hidden: { opacity: 0, y: 20 }, visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: 'easeOut' } } }
 
 export function OutlineFooter() {
   return (
-    <footer className="overflow-hidden bg-ink pt-16 text-white sm:pt-24">
+    <footer className="overflow-hidden bg-ink pt-16 text-white max-md:hidden sm:pt-24">
       <motion.div
         variants={group}
         initial="hidden"

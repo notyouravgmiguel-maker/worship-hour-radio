@@ -1,8 +1,9 @@
 // Run with: npm test
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { events } from '../src/content.ts'
-import { clock, episodeInfo, listenOn, load, save, searchEpisodes, upcoming } from '../src/lib.ts'
+import { asset, bibleLink, clock, coverImage, episodeInfo, listenOn, load, nextEpisode, save, searchEpisodes, upcoming } from '../src/lib.ts'
 
 test('clock', () => {
   assert.deepEqual([0, 9.9, 75, 600, 3675].map(clock), ['0:00', '0:09', '1:15', '10:00', '1:01:15'])
@@ -44,4 +45,42 @@ test('storage that throws or holds rubbish falls back', () => {
   globalThis.localStorage = { getItem: () => '{oops', setItem: () => { throw Error('blocked') } }
   assert.deepEqual(load('positions', {}), {})
   save('positions', { a: 1 })
+})
+
+test('content comes from the database, and the built-in lists stay when it fails', async () => {
+  const content = await import('../src/content.ts')
+  const samples = content.episodes
+  const answer = (body, status = 200) => { globalThis.fetch = async () => new Response(body, { status }) }
+  console.warn = () => {}
+  const fresh = JSON.stringify({ episodes: [{ slug: 'new' }], programmes: [], events: [], testimonies: [], platforms: [], about: { story: [], people: [] }, contact: {} })
+  for (const [body, status] of [['<html>'], ['{"episodes":[]}'], [fresh, 503]]) {
+    answer(body, status)
+    await content.loadContent('x')
+    assert.equal(content.episodes, samples)
+  }
+  answer(fresh)
+  await content.loadContent('x')
+  assert.deepEqual([content.episodes, content.events], [[{ slug: 'new' }], []])
+})
+
+test('uploaded files keep their own address', () => {
+  assert.equal(asset('https://media.example/a.mp3'), 'https://media.example/a.mp3')
+  assert.equal(coverImage({ cover: 'https://media.example/a.png' }, 'jpg'), 'https://media.example/a.png')
+})
+
+test('after an episode: the same programme first, then the next, then the newest', () => {
+  const list = [['a', 'P'], ['b', 'Q'], ['c', 'P'], ['d', 'R']].map(([slug, programme]) => ({ slug, programme }))
+  assert.deepEqual(list.map((e) => nextEpisode(list, e)?.slug), ['c', 'c', 'd', 'a'])
+  assert.equal(nextEpisode([list[0]], list[0]), undefined)
+})
+
+test('Bible links', () => {
+  assert.equal(bibleLink('Genesis 49–50; Exodus 1'), 'https://www.biblegateway.com/passage/?search=Genesis%2049-50%3B%20Exodus%201&version=KJV')
+})
+
+test('the starting words in the database are the ones built into the site', () => {
+  const read = (file) => readFileSync(new URL(file, import.meta.url), 'utf8').replaceAll('\r', '')
+  const quote = (text) => `'${text.replaceAll("'", "''").replaceAll('\n', '\\n')}'`
+  const rows = Object.entries(JSON.parse(read('../src/words.json'))).map(([name, rest]) => `  (${[name, ...rest].map(quote).join(', ')})`)
+  assert.ok(read('../../database/seed.sql').includes(`(name, page, label, kind, value) VALUES\n${rows.join(',\n')};`))
 })

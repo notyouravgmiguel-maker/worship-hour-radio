@@ -1,18 +1,16 @@
 <?php
 /**
- * Saves what people send with the forms on the site.
+ * Saves what people send with the forms on the site, in the messages table.
  *
- * Each form has its own CSV file in worship-hour-forms/, in the account's home folder. That is outside
- * public_html, so nobody can open it from the web. Read the files in cPanel's File Manager or in Excel.
+ * If the database is down, or not set up yet, it goes into a CSV file in worship-hour-forms/ in the account's
+ * home folder instead. That is outside public_html, so nobody can open it from the web.
  *
  * To get an email when something arrives, put your address in worship-hour-forms/notify.txt.
  */
 declare(strict_types=1);
 
-ini_set('display_errors', '0');
+require __DIR__ . '/../api/db.php';
 umask(0077);
-header('Content-Type: application/json; charset=utf-8');
-header('Cache-Control: no-store');
 
 // Field => is it required?
 const FORMS = [
@@ -24,22 +22,25 @@ const PER_HOUR = 20; // for one address: many phones can share one
 
 function finish(int $status, string $error = ''): void
 {
-    http_response_code($status);
-    echo json_encode($error === '' ? ['ok' => true] : ['error' => $error]);
-    exit;
+    answer($status, $error === '' ? ['ok' => true] : ['error' => $error]);
 }
 
-function folder(): string
+function save_in_file(string $dir, string $form, array $row): bool
 {
-    $dir = getenv('WORSHIP_DATA_DIR') ?: '';
-    if ($dir === '' && preg_match('~^/home\d*/[^/]+(?=/)~', __DIR__, $home)) {
-        $dir = $home[0] . '/worship-hour-forms';
+    // A cell that starts like this would run as a formula in Excel
+    $cells = array_map(fn($value) => preg_match('/^[=+\-@\t\r]/', $value) ? "'" . $value : $value, array_values($row));
+    array_unshift($cells, gmdate('Y-m-d H:i') . ' UTC');
+    $file = fopen("$dir/$form.csv", 'a');
+    if (!$file || !flock($file, LOCK_EX)) {
+        return false;
     }
-    if ($dir === '' || (!is_dir($dir) && !@mkdir($dir, 0700))) {
-        error_log('Worship Hour forms: no folder to save in');
-        finish(500, 'It did not send, because of a problem on our side.');
-    }
-    return $dir;
+    $new = fstat($file)['size'] === 0;
+    $saved = (!$new // the first three bytes tell Excel the file is UTF-8
+        || (fwrite($file, "\xEF\xBB\xBF") !== false && fputcsv($file, array_merge(['received'], array_keys($row)), ',', '"', '') !== false))
+        && fputcsv($file, $cells, ',', '"', '') !== false
+        && fflush($file);
+    fclose($file);
+    return $saved;
 }
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
@@ -55,7 +56,7 @@ if (!is_string($form) || !isset(FORMS[$form]) || ($_POST['leave_empty'] ?? '') !
     finish(400, 'It did not send.');
 }
 
-$row = [gmdate('Y-m-d H:i') . ' UTC'];
+$row = [];
 foreach (FORMS[$form] as $field => $required) {
     $value = $_POST[$field] ?? '';
     // In bytes: a letter with accents can take several
@@ -63,41 +64,31 @@ foreach (FORMS[$form] as $field => $required) {
     if (!is_string($value) || strlen($value) > $limit || !preg_match('//u', $value)) {
         finish(400, 'One of the answers is too long.');
     }
-    $value = trim($value);
-    if ($required && $value === '') {
+    $row[$field] = trim($value);
+    if ($required && $row[$field] === '') {
         finish(400, 'Something is missing. Please fill in every answer that is not optional.');
     }
-    // A cell that starts like this would run as a formula in Excel
-    $row[] = preg_match('/^[=+\-@\t\r]/', $value) ? "'" . $value : $value;
 }
 
-$dir = folder();
-
-// Who sent something in the last hour, as scrambled addresses
-$recent = fopen("$dir/recent.json", 'c+');
-if ($recent && flock($recent, LOCK_EX)) {
-    $who = hash('sha256', $dir . ($_SERVER['REMOTE_ADDR'] ?? ''));
-    $list = json_decode((string) stream_get_contents($recent), true);
-    $list = array_values(array_filter(is_array($list) ? $list : [], fn($entry) => $entry[0] > time() - 3600));
-    if (count(array_filter($list, fn($entry) => $entry[1] === $who)) >= PER_HOUR) {
-        finish(429, 'Too many messages came from your network. Please try again in an hour.');
-    }
-    $list[] = [time(), $who];
-    ftruncate($recent, 0);
-    rewind($recent);
-    fwrite($recent, json_encode($list));
-    fclose($recent);
+try {
+    $dir = data_folder();
+    $full = too_many('form', PER_HOUR, 3600);
+} catch (Throwable $e) {
+    error_log('Worship Hour forms: ' . $e->getMessage());
+    finish(500, 'It did not send, because of a problem on our side.');
+}
+if ($full) {
+    finish(429, 'Too many messages came from your network. Please try again in an hour.');
 }
 
-$file = fopen("$dir/$form.csv", 'a');
-$saved = false;
-if ($file && flock($file, LOCK_EX)) {
-    $start = fstat($file)['size'] === 0 ? "\xEF\xBB\xBF" : ''; // tells Excel the file is UTF-8
-    $saved = ($start === ''
-        || (fwrite($file, $start) !== false && fputcsv($file, array_merge(['received'], array_keys(FORMS[$form])), ',', '"', '') !== false))
-        && fputcsv($file, $row, ',', '"', '') !== false
-        && fflush($file);
-    fclose($file);
+$where = "the site's admin";
+try {
+    run('INSERT INTO messages (form, received_at, `' . implode('`, `', array_keys($row)) . '`) VALUES (?, NOW()' . str_repeat(', ?', count($row)) . ')', array_merge([$form], array_values($row)));
+    $saved = true;
+} catch (Throwable $e) {
+    error_log('Worship Hour forms: kept in a file, because ' . $e->getMessage());
+    $where = "worship-hour-forms/$form.csv in cPanel's File Manager";
+    $saved = save_in_file($dir, $form, $row);
 }
 if (!$saved) {
     error_log("Worship Hour forms: could not write $form.csv");
@@ -107,6 +98,6 @@ if (!$saved) {
 $to = trim((string) @file_get_contents("$dir/notify.txt"));
 if (filter_var($to, FILTER_VALIDATE_EMAIL)) {
     // Says only that something came: what people write stays off email
-    @mail($to, "Worship Hour Radio: new $form form", "Open worship-hour-forms/$form.csv in cPanel's File Manager to read it.");
+    @mail($to, "Worship Hour Radio: new $form form", "Open $where to read it.");
 }
 finish(200);

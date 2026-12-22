@@ -1,17 +1,20 @@
-import { useEffect, useRef, useState } from 'react'
-import { createBrowserRouter, Outlet, ScrollRestoration, useLocation, useOutletContext } from 'react-router'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { createBrowserRouter, Outlet, ScrollRestoration, useLocation, useNavigationType, useOutletContext } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { OutlineFooter } from '@/components/ui/outline-footer'
+import { Dock, tabOf } from './components/Dock'
 import { Header } from './components/Header'
 import { Player, savePosition } from './components/Player'
-import type { Episode } from './content'
+import { linked, type Episode } from './content'
 import { asset } from './lib'
 import { About } from './pages/About'
+import { BiblePlan } from './pages/BiblePlan'
 import { EpisodePage } from './pages/EpisodePage'
 import { Episodes } from './pages/Episodes'
 import { Events } from './pages/Events'
 import { FormPage } from './pages/FormPage'
 import { Home } from './pages/Home'
+import { More } from './pages/More'
 import { NotFound } from './pages/NotFound'
 
 export type PlayerControls = { playingSlug?: string; toggle: (episode: Episode) => void }
@@ -25,12 +28,20 @@ function Layout() {
   const [current, setCurrent] = useState<Episode | null>(null)
   const [playing, setPlaying] = useState(false)
   const { pathname } = useLocation()
+  const back = useNavigationType() === 'POP'
   const shown = useRef(pathname)
 
-  // Tell keyboard and screen reader users that the page changed
-  useEffect(() => {
-    if (shown.current !== pathname) main.current?.focus({ preventScroll: true })
+  useLayoutEffect(() => {
+    const from = shown.current
     shown.current = pathname
+    if (from === pathname) return
+    // Tell keyboard and screen reader users that the page changed
+    main.current?.focus({ preventScroll: true })
+    // On a phone the new page comes from the side its tab is on, or from the right when going deeper
+    if (!matchMedia('(max-width: 47.99rem) and (prefers-reduced-motion: no-preference)').matches) return
+    const step = tabOf(pathname) - tabOf(from)
+    const side = Math.sign(step) || (back ? -1 : 1)
+    main.current?.animate([{ opacity: 0, transform: `translateX(${side * 28}px)` }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' })
   }, [pathname])
 
   function toggle(episode: Episode) {
@@ -71,12 +82,16 @@ function Layout() {
       >
         Skip to content
       </a>
-      <Header />
-      <main ref={main} id="main" tabIndex={-1} className="outline-none">
+      <Header current={current} playingSlug={playing ? current?.slug : undefined} toggle={toggle} />
+      <main ref={main} id="main" tabIndex={-1} className="overflow-x-clip outline-none max-md:min-h-svh max-md:pb-(--bottom)">
         <Outlet context={{ playingSlug: playing ? current?.slug : undefined, toggle } satisfies PlayerControls} />
       </main>
       <OutlineFooter />
-      <Player audio={audio} episode={current} playing={playing} onPlaying={setPlaying} onToggle={toggle} onClose={close} />
+      {/* Floats over the page on a phone, where main leaves room for it. Its gaps let taps through. */}
+      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 *:pointer-events-auto max-md:pb-[env(safe-area-inset-bottom)] md:sticky">
+        <Player audio={audio} episode={current} playing={playing} onPlaying={setPlaying} onToggle={toggle} onClose={close} />
+        <Dock />
+      </div>
     </>
   )
 }
@@ -89,13 +104,15 @@ const router = createBrowserRouter(
         { path: '/', element: <Home /> },
         { path: '/episodes', element: <Episodes /> },
         { path: '/episodes/:slug', element: <EpisodePage /> },
-        { path: '/events', element: <Events /> },
+        linked('/events/') && { path: '/events', element: <Events /> },
+        linked('/bible-plan/') && { path: '/bible-plan', element: <BiblePlan /> },
         { path: '/about', element: <About /> },
-        { path: '/testimony', element: <FormPage key="testimony" kind="testimony" /> },
-        { path: '/prayer', element: <FormPage key="prayer" kind="prayer" /> },
-        { path: '/journey', element: <FormPage key="journey" kind="journey" /> },
+        { path: '/more', element: <More /> },
+        linked('/testimony/') && { path: '/testimony', element: <FormPage key="testimony" kind="testimony" /> },
+        linked('/prayer/') && { path: '/prayer', element: <FormPage key="prayer" kind="prayer" /> },
+        linked('/journey/') && { path: '/journey', element: <FormPage key="journey" kind="journey" /> },
         { path: '*', element: <NotFound /> },
-      ],
+      ].filter((route) => route !== false),
     },
   ],
   { basename: import.meta.env.BASE_URL },

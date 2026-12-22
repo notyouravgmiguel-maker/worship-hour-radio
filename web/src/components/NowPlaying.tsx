@@ -3,7 +3,7 @@ import { ChevronDown } from 'lucide-react'
 import { useEffect, useRef, type PointerEvent, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import type { Episode } from '../content'
-import { asset } from '../lib'
+import { coverImage } from '../lib'
 import { ListenOn } from './ListenOn'
 
 type Props = {
@@ -24,7 +24,7 @@ export function NowPlaying({ open, episode, playing, status, onClose, onLeave, c
   const drag = useDragControls()
   const still = useReducedMotion()
   const phone = !matchMedia('(min-width: 48rem)').matches
-  const cover = asset(`covers/${episode.cover}.webp`)
+  const cover = coverImage(episode)
 
   useEffect(() => {
     if (open && !dialog.current?.open) dialog.current?.showModal()
@@ -88,7 +88,7 @@ export function NowPlaying({ open, episode, playing, status, onClose, onLeave, c
                 <Link to={`/episodes/${episode.slug}/`} replace className="flex min-h-12 items-center rounded-full px-3 font-semibold transition hover:bg-white/10">Details</Link>
               </div>
 
-              <div className="grid min-h-0 flex-1 content-evenly gap-5 overflow-y-auto overscroll-contain [scrollbar-width:none] px-6 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] md:content-center md:items-center md:gap-10 md:px-10 md:pt-2 md:pb-10">
+              <div className="grid min-h-0 flex-1 grid-cols-1 content-evenly gap-5 overflow-y-auto overscroll-contain [scrollbar-width:none] px-6 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] md:content-center md:items-center md:gap-10 md:px-10 md:pt-2 md:pb-10">
                 <div {...handle} className="touch-none md:touch-auto">
                   <motion.img
                     src={cover}

@@ -9,11 +9,11 @@ export function TestimonialsSection({ title, description, testimonials }: { titl
   const Icon = paused ? Play : Pause
 
   return (
-    <section aria-labelledby="testimonies" className="bg-tint py-20 sm:py-24">
+    <section aria-labelledby="testimonies" className="bg-tint py-10 sm:py-24">
       <div className="wrap flex items-end justify-between gap-6">
         <div>
-          <h2 id="testimonies" className="text-4xl leading-[1.05] sm:text-5xl">{title}</h2>
-          <p className="mt-4 max-w-xl text-lg text-pretty text-slate">{description}</p>
+          <h2 id="testimonies" className="text-2xl leading-[1.05] sm:text-5xl">{title}</h2>
+          <p className="mt-4 max-w-xl text-lg text-pretty text-slate max-md:hidden">{description}</p>
         </div>
         <button
           type="button"
@@ -25,7 +25,7 @@ export function TestimonialsSection({ title, description, testimonials }: { titl
         </button>
       </div>
       {/* Two copies of the row: as the first leaves, the second takes its place. The width limit keeps one row wider than the window. */}
-      <div className="group mx-auto mt-10 flex max-w-[100rem] overflow-hidden mask-x-from-90% mask-x-to-100% motion-reduce:overflow-x-auto">
+      <div className="group mx-auto mt-5 flex sm:mt-10 max-w-[100rem] overflow-hidden mask-x-from-90% mask-x-to-100% motion-reduce:overflow-x-auto">
         {[false, true].map((copy) => (
           <div
             key={String(copy)}

@@ -1,14 +1,12 @@
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
-import { episodes } from './src/content.ts'
 
 const escape = (text: string) => text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)
 
 /**
  * Writes a real index.html for every page. The host can then open any address directly, and WhatsApp
- * and Facebook, which do not run JavaScript, find each episode's title and picture.
- * shortcut: a new episode needs a new build, until the PHP API serves these pages (roadmap Phase 6).
+ * and Facebook, which do not run JavaScript, find its title and picture. Episodes get theirs from public/episodes/page.php.
  */
 function pages(site: string): Plugin {
   return {
@@ -41,19 +39,14 @@ function pages(site: string): Plugin {
       for (const [path, title, description] of [
         ['episodes', 'Episodes', about],
         ['events', 'Events', 'Days in the Christian year to pray, read and give thanks together.'],
+        ['bible-plan', 'Read the whole Bible in a year', 'Three or four chapters a day, from Genesis to Revelation. Start any day you like.'],
+        ['more', 'More', 'Share your testimony, ask for prayer, or get in touch with Worship Hour Radio.'],
         ['about', 'About', 'Christian radio from Ondo State, Nigeria. Our vision is to speak LIFE to the world.'],
         ['testimony', 'Share your testimony', 'Tell us what God has done for you.'],
         ['prayer', 'Ask for prayer', 'Tell us what you would like prayer for.'],
         ['journey', 'Be on The Journey', 'For gospel song ministers in Ondo State: tell us the story behind your song.'],
       ]) {
         this.emitFile({ type: 'asset', fileName: `${path}/index.html`, source: page(`${path}/`, `${title} | Worship Hour Radio`, description, 'share.jpg', 'summary_large_image') })
-      }
-      for (const e of episodes) {
-        this.emitFile({
-          type: 'asset',
-          fileName: `episodes/${e.slug}/index.html`,
-          source: page(`episodes/${e.slug}/`, `${e.title} | Worship Hour Radio`, e.notes[0], `covers/${e.cover}.jpg`, 'summary'),
-        })
       }
     },
   }
@@ -65,7 +58,12 @@ export default defineConfig(({ mode }) => {
     base: new URL(site).pathname,
     plugins: [react(), tailwindcss(), pages(site)],
     resolve: { tsconfigPaths: true },
-    // The forms need PHP, which Vite does not run: see "Trying the forms" in docs/DEPLOY.md
-    server: { proxy: { '/forms/submit.php': 'http://127.0.0.1:8099' } },
+    server: {
+      proxy: {
+        // Vite does not run PHP. WAMP does, with this project in C:\wamp\www\worshiphr
+        '/api': { target: 'http://127.0.0.1', rewrite: (path) => `/worshiphr/web/public${path}` },
+        '/forms': { target: 'http://127.0.0.1', rewrite: (path) => `/worshiphr/web/public${path}` },
+      },
+    },
   }
 })

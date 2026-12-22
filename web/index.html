@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Worship Hour Radio</title>
     <meta name="description" content="Christian talk, testimonies, prayer and gospel music from Ondo State, Nigeria. Listen any time." />
     <meta name="theme-color" content="#0c1424" />
@@ -11,7 +11,11 @@
       let theme
       try { theme = localStorage.getItem('theme') } catch {}
       document.documentElement.dataset.theme = theme ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+      // The phone's status bar matches the header
+      if (document.documentElement.dataset.theme === 'dark') document.querySelector('meta[name=theme-color]').content = '#1d232d'
     </script>
+    <!-- Fetched alongside the code, which needs it before it can draw -->
+    <link rel="preload" href="%BASE_URL%api/content.php" as="fetch" crossorigin />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />

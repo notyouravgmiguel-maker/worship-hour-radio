@@ -1,0 +1,4 @@
+# /episodes/some-address/ is made by page.php, which puts the episode's title and picture in it for WhatsApp and Facebook
+RewriteEngine On
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^([a-z0-9-]+)/?$ page.php?slug=$1 [L]

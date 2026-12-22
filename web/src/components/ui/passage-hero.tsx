@@ -14,6 +14,7 @@ import {
   type Variants,
 } from "framer-motion";
 import { Pause, Play } from "lucide-react";
+import { words } from "@/content";
 import { asset } from "@/lib";
 
 /* Pinned hero: the camera rises from the rooftops of Idanre to the hilltop
@@ -25,15 +26,20 @@ const NIGHT = "var(--color-ink)";
 const AMBER = "var(--color-amber)";
 const EASE_OUT = [0.22, 1, 0.36, 1] as const;
 
+const upright = window.matchMedia("(max-aspect-ratio: 1/1)").matches;
+const photo = words(upright ? "hero.photo_tall" : "hero.photo_wide");
+// The depth maps below were made for these two photos. Any other photo pans without them.
+const original = photo === (upright ? "idanre-tall.avif" : "idanre-wide.avif");
+
 const SCENE = {
-  alt: "Idanre town in Ondo State, its rooftops spread out beneath a great granite hill",
+  src: asset(photo),
+  alt: words("hero.photo_text"),
   // Tiny blurred copy, shown until the photo arrives.
   blur: "data:image/webp;base64,UklGRpgAAABXRUJQVlA4IIwAAAAwBACdASoYABAAPu1iqU2ppaOiMAgBMB2JQBdnKAAbGqoTRU6qf74k+JAA/lSKLpamkajwiizCb8ij2g+B6SacZyzOv5sANGVVGzEJrBMAqjGWKINn5PMmbwUQrn2QmllD7hD1Xxo1QH9Rk8tm+qvckf3YtpYfjm3TTjyFREhAfQEJM6f+PrnfPDZ4AA==",
   // Phones get their own portrait crop: sharper there, and a smaller download.
   // Depth is grayscale, same framing as the photo: white is near, black far.
-  ...(window.matchMedia("(max-aspect-ratio: 1/1)").matches
+  ...(upright
     ? {
-        src: asset("idanre-tall.avif"),
         depth: asset("idanre-tall-depth.webp"),
         ratio: 1613 / 2560,
         fx: [0.92, 0.75, 0.5, 0.3, 0.13, 0.13],
@@ -41,7 +47,6 @@ const SCENE = {
         summit: { u: 0.31, v: 0.2 },
       }
     : {
-        src: asset("idanre-wide.avif"),
         depth: asset("idanre-wide-depth.webp"),
         ratio: 3 / 2,
         fx: [0.6, 0.5, 0.4, 0.25, 0.1, 0.1],
@@ -92,12 +97,12 @@ const DEPTH = {
   maxPixels: 4_200_000,
 };
 
-type Beat = { place: string; from: number; lines: string[] };
+type Beat = { place: string; from: number; lines: string[]; note?: string };
 
 const BEATS: Beat[] = [
-  { place: "Worship Hour Radio", from: 0, lines: ["To speak LIFE", "to the world."] },
-  { place: "Testimony Time", from: 0.3, lines: ["Hear what God", "has done."] },
-  { place: "The Journey", from: 0.66, lines: ["Meet the voices", "behind the songs."] },
+  { place: "Worship Hour Radio", from: 0, lines: words("hero.title").split("\n"), note: words("hero.note") },
+  { place: words("hero.programme2"), from: 0.3, lines: words("hero.title2").split("\n") },
+  { place: words("hero.programme3"), from: 0.66, lines: words("hero.title3").split("\n") },
 ];
 
 type Puff = [rx: number, ry: number, x: number, y: number, alpha: number];
@@ -190,7 +195,7 @@ const boxFor = (w: number, h: number) => {
   return { bw: bh * SCENE.ratio, bh };
 };
 
-const STAGE_BACKGROUND = { background: `${NIGHT} url("${SCENE.blur}") center / cover` };
+const STAGE_BACKGROUND = { background: original ? `${NIGHT} url("${SCENE.blur}") center / cover` : NIGHT };
 
 /* ---------- view: which part of the photo the stage shows ---------- */
 
@@ -272,10 +277,10 @@ function Camera({
     <motion.img
       src={SCENE.src}
       alt={SCENE.alt}
-      crossOrigin="anonymous"
+      crossOrigin={original ? "anonymous" : undefined}
       draggable={false}
       decoding="async"
-      className="absolute left-0 top-0 max-w-none select-none"
+      className="absolute left-0 top-0 max-w-none object-cover select-none"
       style={{ width, height, x, y, scale, transformOrigin: "0 0", willChange: "transform" }}
     />
   );
@@ -438,7 +443,7 @@ function DepthCamera({
   useEffect(() => {
     const canvas = canvasRef.current;
     const stage = stageRef.current;
-    if (!canvas || !stage) return;
+    if (!canvas || !stage || !original) return;
 
     const attrs: WebGLContextAttributes = {
       alpha: false,
@@ -768,10 +773,12 @@ const INK = "#111111";
 const CIRCLE_GAP = 10;
 const CIRCLE_TUCK = 30;
 
-type PlayProps = { title: string; playing: boolean; onToggle: () => void };
+type PlayProps = { title: string; label: string; playing: boolean; onToggle: () => void };
+/** The button for a programme, or for the latest episode of all. Undefined when there is nothing to play. */
+type Play = (programme?: string) => PlayProps | undefined;
 
-function TrailButton({ title, playing, onToggle }: PlayProps) {
-  const label = playing ? "Pause" : "Play the latest episode";
+function TrailButton({ title, label: play, playing, onToggle }: PlayProps) {
+  const label = playing ? "Pause" : play;
   const Icon = playing ? Pause : Play;
   const reduce = useReducedMotion();
   // useId gives colons, which break url(#...).
@@ -833,7 +840,7 @@ function TrailButton({ title, playing, onToggle }: PlayProps) {
     <motion.button
       type="button"
       onClick={onToggle}
-      aria-label={`${playing ? "Pause" : "Play"} the latest episode: ${title}`}
+      aria-label={`${label}: ${title}`}
       initial="rest"
       animate="rest"
       whileHover="open"
@@ -895,6 +902,15 @@ function Lines({ beat, lead }: { beat: Beat; lead: number }) {
           </span>
         ))}
       </p>
+      {beat.note && (
+        <motion.p
+          aria-hidden
+          className="mt-3 max-w-md text-lg leading-snug text-pretty text-white @3xl:text-xl"
+          variants={{ hidden: { opacity: 0 }, show: { opacity: 1, transition: { duration: 0.6 } }, exit: { opacity: 0, transition: { duration: 0.2 } } }}
+        >
+          {beat.note}
+        </motion.p>
+      )}
     </motion.div>
   );
 }
@@ -912,7 +928,7 @@ function TrailLine({ progress, index }: { progress: MotionValue<number>; index: 
         <span className="relative block h-[1.5em] flex-1 overflow-hidden">
           <AnimatePresence initial={false}>
             <motion.span
-              key={BEATS[index].place}
+              key={index}
               className="absolute inset-0 font-semibold text-white"
               initial={{ y: "100%", opacity: 0 }}
               animate={{ y: "0%", opacity: 1 }}
@@ -962,6 +978,7 @@ function ScreenReaderText() {
   return (
     <div className="sr-only">
       <h1>Worship Hour Radio: {BEATS[0].lines.join(" ")}</h1>
+      <p>{BEATS[0].note}</p>
       <ul>
         {BEATS.slice(1).map((beat) => (
           <li key={beat.place}>
@@ -978,8 +995,9 @@ function ScreenReaderText() {
 // Takes the scroll target so useScroll still has a mounted ref here.
 function StillVersion({
   wrapRef,
-  ...play
-}: PlayProps & { wrapRef: RefObject<HTMLDivElement | null> }) {
+  play,
+}: { play: Play; wrapRef: RefObject<HTMLDivElement | null> }) {
+  const button = play();
   return (
     <section>
       <div
@@ -996,6 +1014,7 @@ function StillVersion({
         <Shade />
         <div className="relative px-5 pt-24 pb-10 text-white @3xl:px-12">
           <h1 className="text-5xl font-extrabold @3xl:text-7xl">{BEATS[0].lines.join(" ")}</h1>
+          <p className="mt-3 text-lg @3xl:text-xl">{BEATS[0].note}</p>
           <ul className="mt-8 mb-8 grid gap-4 @3xl:grid-cols-4">
             {BEATS.slice(1).map((beat) => (
               <li key={beat.place}>
@@ -1004,7 +1023,7 @@ function StillVersion({
               </li>
             ))}
           </ul>
-          <TrailButton {...play} />
+          {button && <TrailButton {...button} />}
         </div>
       </div>
     </section>
@@ -1013,7 +1032,7 @@ function StillVersion({
 
 /* ---------- main ---------- */
 
-export function PassageHero(play: PlayProps) {
+export function PassageHero({ play }: { play: Play }) {
   const reduce = useReducedMotion();
   const wrapRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -1057,7 +1076,10 @@ export function PassageHero(play: PlayProps) {
     return () => window.clearTimeout(t);
   }, [opened]);
 
-  if (reduce) return <StillVersion wrapRef={wrapRef} {...play} />;
+  if (reduce) return <StillVersion wrapRef={wrapRef} play={play} />;
+
+  // The button plays what the headline is about
+  const button = (index > 0 && play(BEATS[index].place)) || play();
 
   const chrome = {
     initial: { opacity: 0 },
@@ -1068,7 +1090,7 @@ export function PassageHero(play: PlayProps) {
   return (
     <section>
       <ScreenReaderText />
-      <div ref={wrapRef} className="relative h-[260vh]">
+      <div ref={wrapRef} className="relative h-[260vh] max-md:h-[190vh]">
         <div
           ref={stageRef}
           className="@container sticky top-0 h-svh w-full overflow-hidden"
@@ -1093,13 +1115,13 @@ export function PassageHero(play: PlayProps) {
           <Shade />
 
           <div className="relative flex h-full flex-col justify-end">
-            <div className="flex flex-col gap-7 px-5 pb-[calc(1.75rem+var(--player))] @3xl:px-12 @3xl:pb-[calc(2.75rem+var(--player))] @5xl:flex-row @5xl:items-end @5xl:justify-between @5xl:gap-12">
+            <div className="flex flex-col gap-7 px-5 pb-[calc(1.75rem+var(--bottom))] @3xl:px-12 @3xl:pb-[calc(2.75rem+var(--bottom))] @5xl:flex-row @5xl:items-end @5xl:justify-between @5xl:gap-12">
               <div>
                 <div className="grid min-h-[2.4em] text-[clamp(28px,9.4cqw,52px)] @3xl:text-[clamp(56px,6.4cqw,92px)]">
                 <AnimatePresence>
                   {opened ? (
                     <Lines
-                      key={BEATS[index].place}
+                      key={index}
                       beat={BEATS[index]}
                       lead={introDone ? 0.36 : 0.6}
                     />
@@ -1107,10 +1129,10 @@ export function PassageHero(play: PlayProps) {
                 </AnimatePresence>
                 </div>
                 <motion.div {...chrome} className="mt-6">
-                  <TrailButton {...play} />
+                  {button && <TrailButton {...button} />}
                 </motion.div>
               </div>
-              <motion.div {...chrome} className="shrink-0">
+              <motion.div {...chrome} className="shrink-0 max-md:hidden">
                 <TrailLine progress={progress} index={index} />
               </motion.div>
             </div>
