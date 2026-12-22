@@ -1,4 +1,4 @@
-import type { Episode, Event } from './content'
+import type { Episode, Event, platforms } from './content'
 
 /** Address of a file in public/, wherever the site is hosted. */
 export const asset = (path: string) => import.meta.env.BASE_URL + path
@@ -21,6 +21,13 @@ export const episodeInfo = ({ seconds, date }: Episode) =>
 /** Today's and later events, soonest first. today is YYYY-MM-DD. */
 export const upcoming = (events: Event[], today = new Date().toLocaleDateString('en-CA')) =>
   events.filter((e) => e.date >= today).sort((a, b) => a.date.localeCompare(b.date))
+
+/** Where to listen: this episode's own link, else the show's. With no links at all, every platform as "coming soon". */
+export function listenOn(all: typeof platforms, episode?: Episode) {
+  const list = all.map(({ brand, url }) => ({ brand, url: episode?.links?.[brand] || url }))
+  const live = list.filter((p) => p.url)
+  return { live: live.length > 0, list: live.length > 0 ? live : list }
+}
 
 // Accents are ignored, so "oluwa" finds "Olúwa"
 const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()

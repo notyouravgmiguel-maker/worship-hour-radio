@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { Link, useParams } from 'react-router'
 import { usePlayer } from '../App'
 import { EpisodeGrid } from '../components/EpisodeGrid'
+import { ListenOn } from '../components/ListenOn'
 import { PlayButton } from '../components/PlayButton'
 import { Share } from '../components/Share'
 import { contact, episodes } from '../content'
@@ -35,6 +36,7 @@ export function EpisodePage() {
           <div className="mt-6">
             <Share episode={episode} />
           </div>
+          <ListenOn episode={episode} />
           {contact.whatsappChannel && (
             <a href={contact.whatsappChannel} target="_blank" rel="noreferrer" className="inline-block py-2 font-semibold underline underline-offset-4">Follow us on WhatsApp for new episodes</a>
           )}

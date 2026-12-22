@@ -14,7 +14,20 @@ export type Episode = {
   /** One paragraph each */
   notes: string[]
   transcript?: string
+  /** This episode's own page on a platform, e.g. { spotify: 'https://...' }. Without it, the show's page is used. */
+  links?: Partial<Record<Platform, string>>
 }
+
+export type Platform = 'spotify' | 'applepodcasts' | 'amazonmusic' | 'youtube'
+
+// The show's page on each platform. While all are empty the site says "Coming soon to".
+// Fill one in and it becomes a "Listen on" button on the home page, in the player and on every episode.
+export const platforms: { brand: Platform; url: string }[] = [
+  { brand: 'spotify', url: '' },
+  { brand: 'applepodcasts', url: '' },
+  { brand: 'amazonmusic', url: '' },
+  { brand: 'youtube', url: '' },
+]
 
 // SAMPLE: replaced by GET /api/episodes in Phase 4.
 export const episodes: Episode[] = [

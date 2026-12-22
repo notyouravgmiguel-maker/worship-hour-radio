@@ -13,6 +13,16 @@
   --color-tint: #eef3fb;
   --color-line: #d5deec;
 
+  --animate-drift: drift 24s ease-in-out infinite alternate;
+  @keyframes drift {
+    from {
+      transform: scale(1.5) translate(-8%, -6%);
+    }
+    to {
+      transform: scale(1.9) translate(8%, 8%) rotate(25deg);
+    }
+  }
+
   --animate-marquee: marquee 60s linear infinite;
   @keyframes marquee {
     to {

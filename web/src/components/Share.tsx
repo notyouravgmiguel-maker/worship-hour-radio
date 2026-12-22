@@ -6,9 +6,13 @@ import { BrandLogo } from './BrandLogo'
 
 const pill = 'pill border border-line hover:bg-tint'
 
+const address = (episode: Episode) => new URL(asset(`episodes/${episode.slug}/`), location.origin).href
+
+export const whatsappShare = (episode: Episode) => `https://wa.me/?text=${encodeURIComponent(`${episode.title}, on Worship Hour Radio: ${address(episode)}`)}`
+
 export function Share({ episode }: { episode: Episode }) {
   const [message, setMessage] = useState('')
-  const url = new URL(asset(`episodes/${episode.slug}/`), location.origin).href
+  const url = address(episode)
 
   async function copy() {
     try {
@@ -22,7 +26,7 @@ export function Share({ episode }: { episode: Episode }) {
   return (
     <div>
       <div className="flex flex-wrap gap-3">
-        <a href={`https://wa.me/?text=${encodeURIComponent(`${episode.title}, on Worship Hour Radio: ${url}`)}`} target="_blank" rel="noreferrer" className={pill}>
+        <a href={whatsappShare(episode)} target="_blank" rel="noreferrer" className={pill}>
           <BrandLogo brand="whatsapp" className="size-5" /> Share on WhatsApp
         </a>
         <button type="button" onClick={copy} className={pill}>

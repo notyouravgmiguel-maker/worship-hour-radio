@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { events } from '../src/content.ts'
-import { clock, episodeInfo, load, save, searchEpisodes, upcoming } from '../src/lib.ts'
+import { clock, episodeInfo, listenOn, load, save, searchEpisodes, upcoming } from '../src/lib.ts'
 
 test('clock', () => {
   assert.deepEqual([0, 9.9, 75, 600, 3675].map(clock), ['0:00', '0:09', '1:15', '10:00', '1:01:15'])
@@ -17,6 +17,15 @@ test('events show until the day is over, soonest first', () => {
   const list = [{ date: '2027-03-28' }, { date: '2026-12-25' }, { date: '2026-12-31' }]
   assert.deepEqual(upcoming(list, '2026-12-31').map((e) => e.date), ['2026-12-31', '2027-03-28'])
   assert.ok(events.every((e) => new Date(e.date).toISOString().startsWith(e.date)))
+})
+
+test('platforms: coming soon until one has a link, and an episode link wins', () => {
+  const none = [{ brand: 'spotify', url: '' }, { brand: 'youtube', url: '' }]
+  assert.deepEqual(listenOn(none), { live: false, list: none })
+  assert.deepEqual(listenOn(none, { links: { youtube: 'e' } }), { live: true, list: [{ brand: 'youtube', url: 'e' }] })
+  const show = [{ brand: 'spotify', url: 'show' }, { brand: 'youtube', url: '' }]
+  assert.deepEqual(listenOn(show, { links: { spotify: 'e' } }).list, [{ brand: 'spotify', url: 'e' }])
+  assert.deepEqual(listenOn(show, {}).list, [{ brand: 'spotify', url: 'show' }])
 })
 
 test('search matches all words, ignores accents and case, and filters by programme', () => {

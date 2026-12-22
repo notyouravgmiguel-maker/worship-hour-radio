@@ -5,13 +5,11 @@ import { EventList } from '../components/EventList'
 import { TestimonialsSection } from '@/components/ui/testimonials-with-marquee'
 import { PassageHero } from '@/components/ui/passage-hero'
 import { usePlayer } from '../App'
-import { BrandLogo, brandName, type Brand } from '../components/BrandLogo'
+import { BrandLogo, brandName } from '../components/BrandLogo'
 import { EpisodeGrid } from '../components/EpisodeGrid'
 import { PlayButton } from '../components/PlayButton'
-import { alsoOnAir, contact, episodes, events, needs, programmes, testimonies } from '../content'
-import { asset, upcoming } from '../lib'
-
-const platforms: Brand[] = ['spotify', 'applepodcasts', 'amazonmusic', 'youtube']
+import { alsoOnAir, contact, episodes, events, needs, platforms, programmes, testimonies } from '../content'
+import { asset, listenOn, upcoming } from '../lib'
 
 function ContactLink({ href, icon, label, value }: { href: string; icon: ReactNode; label: string; value: string }) {
   const inner = (
@@ -29,6 +27,7 @@ function ContactLink({ href, icon, label, value }: { href: string; icon: ReactNo
 export function Home() {
   const { playingSlug, toggle } = usePlayer()
   const latest = episodes[0]
+  const listen = listenOn(platforms)
   const nextEvents = upcoming(events).slice(0, 3)
   const latestPlaying = playingSlug === latest.slug
 
@@ -43,13 +42,17 @@ export function Home() {
         </div>
 
         <section aria-labelledby="platforms" className="wrap pt-12 text-center sm:pt-16">
-          <h2 id="platforms" className="font-sans text-base font-normal tracking-normal text-slate">Coming soon to</h2>
+          <h2 id="platforms" className="font-sans text-base font-normal tracking-normal text-slate">{listen.live ? 'Listen on' : 'Coming soon to'}</h2>
           <ul className="mx-auto mt-5 grid max-w-4xl grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))] items-center gap-x-4 gap-y-6 font-display font-bold sm:flex sm:justify-between sm:text-lg">
-            {platforms.map((brand) => (
-              <li key={brand} className="flex items-center justify-center gap-2 sm:gap-2.5">
+            {listen.list.map(({ brand, url }) => (
+              <li key={brand} className="relative flex min-h-11 items-center justify-center gap-2 sm:gap-2.5">
                 {/* The Amazon Music mark already spells out its name */}
                 <BrandLogo brand={brand} className={brand === 'amazonmusic' ? 'size-20 -my-5' : 'size-7 shrink-0 sm:size-8'} />
-                <span className={brand === 'amazonmusic' ? 'sr-only' : ''}>{brandName(brand)}</span>
+                {url ? (
+                  <a href={url} target="_blank" rel="noreferrer" className="underline-offset-4 after:absolute after:inset-0 hover:underline"><span className={brand === 'amazonmusic' ? 'sr-only' : ''}>{brandName(brand)}</span></a>
+                ) : (
+                  <span className={brand === 'amazonmusic' ? 'sr-only' : ''}>{brandName(brand)}</span>
+                )}
               </li>
             ))}
           </ul>
