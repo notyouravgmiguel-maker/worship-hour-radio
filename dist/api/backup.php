@@ -1,7 +1,7 @@
 <?php
 /**
  * Saves the whole database to worship-hour-backups/ in the home folder, keeps the newest 8, and
- * copies it to the private R2 bucket when r2_backup_bucket is set. Run by a cPanel cron job, never from the web.
+ * copies it to private storage (Backblaze or R2) when r2_backup_bucket is set. Run by a cPanel cron job, never from the web.
  */
 declare(strict_types=1);
 
@@ -45,16 +45,13 @@ try {
     }
     echo "Saved $dir/$name\n";
 
-    $url = r2_put_url('r2_backup_bucket', $name, 'application/gzip');
-    if ($url !== null) {
-        $request = curl_init($url);
-        curl_setopt_array($request, [CURLOPT_CUSTOMREQUEST => 'PUT', CURLOPT_POSTFIELDS => $data, CURLOPT_HTTPHEADER => ['Content-Type: application/gzip'], CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 120]);
-        curl_exec($request);
-        $status = curl_getinfo($request, CURLINFO_HTTP_CODE);
-        if ($status !== 200) {
-            throw new RuntimeException("Saved here, but R2 did not take the copy (status $status) " . curl_error($request));
+    if (storage_ready('r2_backup_bucket')) {
+        $s = settings();
+        if (($s['r2_public'] ?? '') !== '' && $s['r2_backup_bucket'] === ($s['r2_bucket'] ?? '')) {
+            throw new RuntimeException('Saved here, but not copied: r2_backup_bucket is the bucket that everyone can read. Use a private one.');
         }
-        echo "Copied to R2\n";
+        store('r2_backup_bucket', "backups/$name", 'application/gzip', "$dir/$name");
+        echo "Copied to the storage\n";
     }
 } catch (Throwable $e) {
     // cPanel emails what a cron job prints

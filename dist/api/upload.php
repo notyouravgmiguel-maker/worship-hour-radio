@@ -1,10 +1,10 @@
 <?php
 /**
- * Takes files from a signed-in admin. They are kept in media/ on this hosting, or in R2 when that is set up.
- *   POST {type, size, name}  ->  {url, key, part}  or, with R2,  {url, upload_url}
- * Here: POST the file as a form in parts of that many bytes, in order: key, size, from, part. Every host takes small parts.
- * R2: PUT the file to upload_url with the same Content-Type, so it never passes through PHP.
- * Then save url in the episode.
+ * Takes files from a signed-in admin and keeps them in media/ on this hosting.
+ *   POST {type, size, name}  ->  {key, part}
+ *   Then the file as a form in parts of that many bytes, in order: key, size, from, part. The last one gives {url, copied}.
+ * With a bucket in worship-hour.env each file is also copied there. With r2_public too, listeners get it from there
+ * and it does not stay on the hosting. copied is false when the storage did not take it; then it stays here.
  */
 declare(strict_types=1);
 
@@ -57,7 +57,26 @@ function take_part(): void
         }
         chmod($file, 0644);
     }
-    answer(200, ['have' => $to]);
+    if ($to !== $size) {
+        answer(200, ['have' => $to]);
+    }
+    $copied = null;
+    $url = "media/$key";
+    if (storage_ready('r2_bucket')) {
+        try {
+            store('r2_bucket', $url, array_search($m[3], array_map(fn($t) => $t[1], TYPES), true), $file);
+            $copied = true;
+            $public = rtrim(settings()['r2_public'] ?? '', '/');
+            if ($public !== '') {
+                unlink($file);
+                $url = "$public/$url";
+            }
+        } catch (RuntimeException $e) {
+            error_log('Worship Hour: ' . $e->getMessage());
+            $copied = false;
+        }
+    }
+    answer(200, ['have' => $to, 'url' => $url, 'copied' => $copied]);
 }
 
 guarded(function () {
@@ -83,15 +102,10 @@ guarded(function () {
     $name = substr(trim((string) preg_replace('/[^a-z0-9]+/', '-', $name), '-'), 0, 60);
     $key = "$folder/" . gmdate('Y/m') . '/' . ($name === '' ? '' : "$name-") . bin2hex(random_bytes(6)) . ".$ending";
 
-    $url = r2_put_url('r2_bucket', $key, $type);
-    $public = rtrim(settings()['r2_public'] ?? '', '/');
-    if ($url === null || $public === '') {
-        foreach (glob(data_folder() . '/upload-*.part') as $old) {
-            if (filemtime($old) < time() - 86400) { // given up halfway
-                @unlink($old);
-            }
+    foreach (glob(data_folder() . '/upload-*.part') as $old) {
+        if (filemtime($old) < time() - 86400) { // given up halfway
+            @unlink($old);
         }
-        answer(200, ['url' => "media/$key", 'key' => $key, 'part' => PART]);
     }
-    answer(200, ['upload_url' => $url, 'url' => "$public/$key"]);
+    answer(200, ['key' => $key, 'part' => PART]);
 });
