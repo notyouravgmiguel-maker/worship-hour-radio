@@ -9,7 +9,7 @@ export function EpisodeGrid({ episodes, playingSlug, toggle, swipe }: { episodes
   return (
     <ul className={`mt-4 md:mt-8 md:grid md:grid-cols-2 md:gap-x-6 md:gap-y-10 lg:grid-cols-4 ${swipe ? 'swipe' : 'max-md:divide-y max-md:divide-line'}`}>
       {episodes.map((episode) => (
-        <li key={episode.slug} className={`group relative ${swipe ? 'max-md:w-44' : 'max-md:grid max-md:grid-cols-[4.5rem_minmax(0,1fr)] max-md:items-center max-md:gap-4 max-md:py-3'}`}>
+        <li key={episode.slug} className={`group relative ${swipe ? 'max-md:w-44 max-md:sm:w-60' : 'max-md:grid max-md:grid-cols-[4.5rem_minmax(0,1fr)] max-md:items-center max-md:gap-4 max-md:py-3'}`}>
           <div className="overflow-hidden rounded-2xl bg-line">
             <img
               src={coverImage(episode)}

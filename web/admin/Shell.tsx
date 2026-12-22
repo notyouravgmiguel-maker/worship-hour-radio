@@ -82,7 +82,7 @@ export function Shell() {
         <Outlet context={{ overview, error, refresh: reload }} />
         {pathname === '/' && <div className="mt-8 divide-y divide-line overflow-hidden rounded-3xl bg-tint md:hidden"><Extras className="flex min-h-14 w-full cursor-pointer items-center gap-3 px-4 text-left text-lg font-semibold" /></div>}
       </main>
-      <nav aria-label="Admin" className="frosted fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-30 grid grid-cols-3 rounded-[1.75rem] border border-fg/10 bg-card/80 p-1.5 shadow-[0_8px_30px_rgb(0_0_0/0.22)] md:hidden">
+      <nav aria-label="Admin" className="frosted fixed inset-x-3 mx-auto max-w-xl bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-30 grid grid-cols-3 rounded-[1.75rem] border border-fg/10 bg-card/80 p-1.5 shadow-[0_8px_30px_rgb(0_0_0/0.22)] md:hidden">
         <NavLink to="/" end className={tab}><House size={22} aria-hidden /> Home</NavLink>
         <NavLink to="/episodes" className={tab}><Headphones size={22} aria-hidden /> Episodes</NavLink>
         <NavLink to="/messages" className={tab}><MailOpen size={22} aria-hidden /> Messages {news > 0 && <span className="absolute top-0.5 left-1/2 ml-2">{count}</span>}</NavLink>

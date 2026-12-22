@@ -242,7 +242,7 @@ export function Player({ audio, episode, playing, onPlaying, onToggle, onClose }
         <section
           data-player
           aria-label="Audio player"
-          className="relative bg-ink text-white shadow-[0_-8px_30px_rgb(0_0_0/0.25)] transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none max-md:frosted max-md:mx-3 max-md:mb-2 max-md:overflow-hidden max-md:rounded-2xl max-md:border max-md:border-white/10 max-md:bg-ink/85 starting:translate-y-full"
+          className="relative bg-ink text-white shadow-[0_-8px_30px_rgb(0_0_0/0.25)] transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none max-md:frosted max-md:mx-3 max-md:sm:mx-auto max-md:sm:max-w-xl max-md:mb-2 max-md:overflow-hidden max-md:rounded-2xl max-md:border max-md:border-white/10 max-md:bg-ink/85 starting:translate-y-full"
         >
           {slider('absolute inset-x-0 top-0 -translate-y-1/2 max-md:hidden')}
           {/* On a phone the bar only shows how far it is: moving it, and the skip buttons, are in the big player */}

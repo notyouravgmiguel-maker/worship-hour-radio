@@ -7,7 +7,7 @@ import { Dock, tabOf } from './components/Dock'
 import { Header } from './components/Header'
 import { Player, savePosition } from './components/Player'
 import { isOpen, linked, paint, words, type Episode } from './content'
-import { asset, load, save } from './lib'
+import { asset, isApp, load, save } from './lib'
 import { About } from './pages/About'
 import { BiblePlan } from './pages/BiblePlan'
 import { EpisodePage } from './pages/EpisodePage'
@@ -54,8 +54,8 @@ function Layout() {
     if (from === pathname) return
     // Tell keyboard and screen reader users that the page changed
     main.current?.focus({ preventScroll: true })
-    // On a phone the new page comes from the side its tab is on, or from the right when going deeper
-    if (!matchMedia('(max-width: 47.99rem) and (prefers-reduced-motion: no-preference)').matches) return
+    // On a phone or tablet the new page comes from the side its tab is on, or from the right when going deeper
+    if (!isApp() || matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const step = tabOf(pathname) - tabOf(from)
     const side = Math.sign(step) || (back ? -1 : 1)
     main.current?.animate([{ opacity: 0, transform: `translateX(${side * 28}px)` }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' })

@@ -155,7 +155,7 @@ export function Home() {
           </div>
           <ul className="swipe md:grid md:grid-cols-3 md:gap-6">
             {programmes.filter((p) => p.photo).map((p) => (
-              <li key={p.name} className="relative max-md:w-36">
+              <li key={p.name} className="relative max-md:w-36 max-md:sm:w-60">
                 <img src={asset(p.photo)} alt="" loading="lazy" className="aspect-[3/4] w-full rounded-2xl bg-line object-cover" />
                 <h3 className="mt-3 text-base md:mt-4 md:text-xl">
                   <Link to={`/episodes/?programme=${encodeURIComponent(p.name)}`} className="underline-offset-4 after:absolute after:inset-0 after:rounded-2xl hover:underline">{p.name}</Link>

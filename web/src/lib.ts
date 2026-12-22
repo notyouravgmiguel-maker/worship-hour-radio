@@ -72,3 +72,6 @@ export function save(key: string, value: unknown) {
     // Not remembered, nothing else breaks
   }
 }
+
+/** Is this a phone or tablet, with the dock? The same question as max-md in index.css */
+export const isApp = () => matchMedia('(max-width: 47.99rem), (max-width: 87.49rem) and (pointer: coarse)').matches

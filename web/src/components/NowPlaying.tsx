@@ -3,7 +3,7 @@ import { ChevronDown } from 'lucide-react'
 import { useEffect, useRef, type PointerEvent, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import type { Episode } from '../content'
-import { coverImage } from '../lib'
+import { coverImage, isApp } from '../lib'
 import { ListenOn } from './ListenOn'
 
 type Props = {
@@ -18,12 +18,12 @@ type Props = {
 
 const EASE = [0.32, 0.72, 0, 1] as const
 
-/** The big player: the whole screen on a phone, where it is swiped down to close, and a card on larger screens. */
+/** The big player: the whole screen on a phone or tablet, where it is swiped down to close, and a card on larger screens. */
 export function NowPlaying({ open, episode, playing, status, onClose, onLeave, children }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const drag = useDragControls()
   const still = useReducedMotion()
-  const phone = !matchMedia('(min-width: 48rem)').matches
+  const phone = isApp()
   const cover = coverImage(episode)
 
   useEffect(() => {

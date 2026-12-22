@@ -1,5 +1,18 @@
 @import 'tailwindcss';
 
+/* md is a computer. Phones, and tablets however they are held, get max-md: the app with the dock.
+   isApp in lib.ts asks the same question. */
+@custom-variant md {
+  @media (min-width: 48rem) and (not (pointer: coarse)), (min-width: 87.5rem) {
+    @slot;
+  }
+}
+@custom-variant max-md {
+  @media (max-width: 47.99rem), (max-width: 87.49rem) and (pointer: coarse) {
+    @slot;
+  }
+}
+
 @theme {
   --font-sans: 'Figtree Variable', system-ui, sans-serif;
   --font-display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
@@ -179,7 +192,7 @@
 /* On a phone: one line of cards to slide through, resting on each */
 @utility swipe {
   @variant max-md {
-    @apply -mx-5 flex snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto px-5 pb-1;
+    @apply -mx-5 flex snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto px-5 pb-1 sm:-mx-8 sm:scroll-px-8 sm:px-8;
     scrollbar-width: none;
     > * {
       @apply shrink-0 snap-start;

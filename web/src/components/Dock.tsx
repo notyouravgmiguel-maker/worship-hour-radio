@@ -19,7 +19,7 @@ const inMore = ['/about', '/testimony', '/prayer', '/journey', '/waitlist']
 export const tabOf = (pathname: string) =>
   inMore.some((page) => pathname.startsWith(page)) ? last : tabs.findIndex(({ to }) => (to === '/' ? pathname === '/' : `${pathname}/`.startsWith(to)))
 
-/** The main pages under the thumb, on phones only, where they replace the menu and the footer. Tap a tab, or slide along them and let go. */
+/** The main pages under the thumb, on phones and tablets, where they replace the menu and the footer. Tap a tab, or slide along them and let go. */
 export function Dock() {
   const { pathname } = useLocation()
   const navigate = useNavigate()
@@ -86,7 +86,7 @@ export function Dock() {
   }
 
   return (
-    <nav aria-label="Main pages" className="frosted relative mx-3 mb-3 rounded-[1.75rem] border border-fg/10 bg-card/75 p-1.5 text-fg shadow-[0_8px_30px_rgb(0_0_0/0.22)] md:hidden">
+    <nav aria-label="Main pages" className="frosted relative mx-3 mb-3 sm:mx-auto sm:max-w-xl rounded-[1.75rem] border border-fg/10 bg-card/75 p-1.5 text-fg shadow-[0_8px_30px_rgb(0_0_0/0.22)] md:hidden">
       <ul
         ref={bar}
         onPointerDown={down}
