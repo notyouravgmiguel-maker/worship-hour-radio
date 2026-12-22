@@ -22,7 +22,7 @@ export function Reply({ contact }: { contact: string }) {
     <>
       {phone && <a href={`https://wa.me/${phone}`} target="_blank" rel="noreferrer" className={button}><BrandLogo brand="whatsapp" className="size-5" /> WhatsApp</a>}
       {phone && <a href={`tel:+${phone}`} className={button}><Phone size={18} aria-hidden /> Call</a>}
-      {email && <a href={`mailto:${email}`} className={button}><Mail size={18} aria-hidden /> Email</a>}
+      {email && <Link to="/write" state={{ to: email }} className={button}><Mail size={18} aria-hidden /> Email</Link>}
     </>
   )
 }

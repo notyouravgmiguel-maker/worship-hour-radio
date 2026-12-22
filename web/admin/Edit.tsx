@@ -27,13 +27,13 @@ export function useKeepSafe(dirty: boolean) {
 }
 
 /** The big button that stays in sight, with what went wrong above it */
-export function SaveBar({ error, busy, uploading, dirty, children }: { error: string; busy: boolean; uploading?: boolean; dirty?: boolean; children?: ReactNode }) {
+export function SaveBar({ error, busy, uploading, dirty, text = ['Save', 'Saving…'], children }: { text?: [string, string]; error: string; busy: boolean; uploading?: boolean; dirty?: boolean; children?: ReactNode }) {
   return (
     <div className="sticky bottom-(--bottom) z-20 -mx-4 mt-8 border-t border-line bg-page px-4 py-3 max-md:mb-2 sm:-mx-8 sm:px-8 md:bottom-0">
       <p role="alert" className="mb-3 rounded-xl border-2 border-fg bg-card p-3 text-lg font-semibold empty:hidden">{error}</p>
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" aria-disabled={busy || uploading} className="pill min-h-14 flex-1 bg-amber px-10 text-xl text-ink hover:bg-fg hover:text-page aria-disabled:opacity-60 sm:flex-none">
-          {uploading ? 'Wait, still sending the file…' : busy ? 'Saving…' : 'Save'}
+          {uploading ? 'Wait, still sending the file…' : busy ? text[1] : text[0]}
         </button>
         {dirty && !busy && !uploading && <p role="status" className="font-semibold">Not saved yet</p>}
         {children}

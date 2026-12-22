@@ -19,6 +19,7 @@ import { section, sections } from './sections'
 import { Shell } from './Shell'
 import { Team } from './Team'
 import { Today } from './Today'
+import { Write } from './Write'
 import { Switches, Words, WordsOf } from './Words'
 
 // Someone on the team gave them this link. Taken out of the address before the router reads it
@@ -32,6 +33,7 @@ const router = createHashRouter([
     children: [
       { path: '/', element: <Today /> },
       { path: '/messages', element: <Messages /> },
+      { path: '/write', element: <Write /> },
       { path: '/email', element: <Email /> },
       { path: '/team', element: <Team /> },
       { path: '/events/:id/guests', element: <Guests /> },

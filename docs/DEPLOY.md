@@ -87,21 +87,22 @@ To open a recording that is in the storage in the sound editor, its bucket must 
 
 ## Setting up email
 
-The site writes to people who join the waitlist ("please confirm", then new episodes and events), to people who answer about an event, and to the team when something arrives. PHPMailer is built in and sends it all, through Gmail, your own mailbox or Resend. One is enough. With more, you choose on the **Email** page which one goes first for quick emails (confirmations, event answers, the team) and which one for news to the whole waitlist. The others help when the first cannot send. Quick emails always go before news.
+The site writes to people who join the waitlist ("please confirm", then new episodes and events), to people who answer about an event, and to the team when something arrives. PHPMailer is built in and sends it all, through Gmail, your own mailbox or Resend. One is enough. With more, you choose on the **Email settings** page which one goes first for quick emails (confirmations, event answers, the team) and which one for news to the whole waitlist. The others help when the first cannot send. Quick emails always go before news.
 
 1. **Resend** (needs your own domain): make an account at resend.com, add your domain under **Domains**, and copy the DNS records it shows into **cPanel → Zone Editor**. When the domain says *Verified*, create an **API key** with *Sending access* only.
 2. **Gmail:** use an account made for the station, not a personal one: people see its address. Turn on **2-Step Verification**, then create an **app password** at myaccount.google.com/apppasswords. A normal password does not work. Gmail stops at roughly 500 emails a day.
 3. **Your own mailbox** (such as hello@yourdomain.com): make it in **cPanel → Email Accounts**, then press **Connect Devices** there for the outgoing server and port.
-4. In the admin, open **Email**, fill in the ones you use, press **Save**, then **Send me a test**. It says what went wrong if it did not work.
+4. In the admin, open **Email settings**, fill in the ones you use, press **Save**, then **Send me a test**. It says what went wrong if it did not work.
 
    If Resend cannot connect, your host may block port 465. Add `resend_port = "2465"` to `worship-hour.env`. If Gmail cannot connect, ask the host to allow outgoing mail to smtp.gmail.com.
-5. In **cPanel → Cron Jobs**, add this every minute (or every five, if your host does not allow it). Nothing is sent without it. The admin's **Email** page shows the exact line for your account, and whether it is running:
+5. In **cPanel → Cron Jobs**, add this every minute (or every five, if your host does not allow it). Nothing is sent without it. The admin's **Email settings** page shows the exact line for your account, and whether it is running:
 
    ```
    /usr/local/bin/php /home/account/public_html/wrship/api/send-mail.php
    ```
 
-- **Who is the team?** Every admin account, and the addresses you add on the **Email** page.
+- **Writing to anyone:** in the admin, open **Write an email**. It goes to the addresses you type (50 at a time, they do not see each other) or to everyone on the waitlist. The list below it says what was sent, what waits, and why something did not arrive.
+- **Who is the team?** Every admin account, and the addresses you add on the **Email settings** page.
 - **Pictures and social links:** each news email shows a picture that leads to the page: the episode's cover, or the station's. The social links from **Our station** and **Podcast** are at the bottom. The pictures only show once the site is on the internet.
 - **A new episode is announced within a minute or so of coming out**, and that cannot be undone. To publish without an email, set `announced` to 1 in the `episodes` table first. The samples are never announced.
 - **An event is only announced** when "People can sign up" is on. Its form has a switch to leave the email out.

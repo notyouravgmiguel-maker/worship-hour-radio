@@ -423,6 +423,24 @@ try {
     unlink("$folder/refuse-us@gmail.com.txt");
     same(['Resend'], $email(['gmail_password' => ''])[1]['senders'], 'taking one out');
 
+    // Writing to anyone
+    forget_tries();
+    $db->exec('DELETE FROM emails');
+    $write = fn(array $mail) => $email(['write' => $mail + ['to' => ['Ada@example.com', 'ada@example.com', 'ben@example.com'], 'subject' => 'Ẹ káàbọ̀', 'body' => "Hello <b>\n\nCome on Sunday."]]);
+    same(401, call('api/email.php', ['write' => ['to' => ['a@example.com'], 'subject' => 'x', 'body' => 'x']])[0], 'strangers write to nobody');
+    same([400, 400, 400, 400, 400, 400, 400], [$write(['to' => []])[0], $write(['to' => ['x']])[0], $write(['to' => [['x']]])[0], $write(['to' => array_map(fn($n) => "p$n@example.com", range(1, 51))])[0], $write(['subject' => ' '])[0], $write(['body' => ['x']])[0], $write(['body' => str_repeat('x', 10001)])[0]], 'an email that is not right');
+    same(0, (int) $db->query('SELECT COUNT(*) FROM emails')->fetchColumn(), 'and none of it waits');
+    same([200, ['count' => 2]], array_slice($write(['subject' => "Ẹ káàbọ̀\r\nBcc: x@example.com"]), 0, 2), 'two people, one of them typed twice');
+    same([2, 0, 0], array_values(array_intersect_key($email()[1]['lately'][0], ['count' => 1, 'sent' => 1, 'lost' => 1])), 'waiting');
+    $mails = send_mail()[1];
+    same([['ada@example.com', 'ben@example.com'], ['Ẹ káàbọ̀ Bcc: x@example.com'], 0], [array_map(fn($m) => strtolower($m['to']), $mails), array_values(array_unique(array_column($mails, 'subject'))), preg_match('/^(Bcc|List-Unsubscribe):/mi', $mails[0]['head'])], 'each their own, and nothing slips into the head');
+    same([1, 0], [preg_match('/Hello &lt;b&gt;/', $mails[0]['text']), preg_match('/waitlist/', $mails[0]['text'])], 'shown as written');
+    same([2, 2], [$email()[1]['lately'][0]['count'], $email()[1]['lately'][0]['sent']], 'sent');
+    $listed = (int) $db->query('SELECT COUNT(*) FROM subscribers WHERE confirmed_at IS NOT NULL')->fetchColumn();
+    same([$listed, $listed], [$email()[1]['waitlist'], $write(['everyone' => true, 'to' => []])[1]['count']], 'the whole waitlist');
+    $mails = send_mail()[1];
+    same([$listed, 1], [count($mails), preg_match('/^List-Unsubscribe:/m', $mails[0]['head'])], 'who can leave the list');
+
     // The bell
     $db->exec("INSERT INTO events (id, name, date, text, signup) VALUES (900, 'Vigil', '2030-01-01', 'x', 1); INSERT INTO guests (event_id, name, email, people, coming, token, signed_at, emailed_at) VALUES (900, 'Bọ́lá', 'b@example.com', 1, 0, REPEAT('b', 32), NOW() + INTERVAL 1 MINUTE, NOW())");
     $bell = call('api/admin.php', null, $second)[1];

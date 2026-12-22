@@ -1,4 +1,4 @@
-import { AtSign, KeyRound, BookOpen, CalendarDays, FileMusic, Headphones, MailOpen, Mic, Music2, Podcast, Quote, Store, ToggleRight, Type, UsersRound, type LucideIcon } from 'lucide-react'
+import { AtSign, KeyRound, BookOpen, CalendarDays, FileMusic, Headphones, MailOpen, Mic, Music2, PenLine, Podcast, Quote, Store, ToggleRight, Type, UsersRound, type LucideIcon } from 'lucide-react'
 import { clock } from '../src/lib'
 import { niceDate, stationNow, type Row } from './api'
 
@@ -69,6 +69,7 @@ export const sections: Section[] = [
     ],
   },
   { path: 'messages', name: 'Messages', hint: 'Read testimonies and prayer requests', Icon: MailOpen, color: '#1d4ed8', group: 'Every day' },
+  { path: 'write', name: 'Write an email', hint: 'To one person, or everyone on the waitlist', Icon: PenLine, color: '#0f766e', group: 'Every day' },
   {
     path: 'programmes', list: 'programmes', name: 'Programmes', one: 'programme', hint: 'The shows you make', Icon: Mic, color: '#7c3aed', group: 'On the site', sorted: true,
     start: { active: 1, cover: 'station' },
@@ -169,7 +170,7 @@ export const sections: Section[] = [
     ],
   },
   { path: 'team', name: 'Team', hint: 'Who can sign in here', Icon: KeyRound, color: '#166534', group: 'The station' },
-  { path: 'email', name: 'Email', hint: 'How the site writes to people', Icon: AtSign, color: '#a21caf', group: 'The station' },
+  { path: 'email', name: 'Email settings', hint: 'How the site sends its emails', Icon: AtSign, color: '#a21caf', group: 'The station' },
   {
     path: 'permissions', list: 'releases', name: 'Song permissions', one: 'permission', hint: 'Who said yes to us playing their song', Icon: FileMusic, color: '#475569', group: 'The station',
     title: (r) => r.song,

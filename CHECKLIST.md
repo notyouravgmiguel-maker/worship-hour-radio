@@ -92,6 +92,7 @@ Fixed from the same test: the first screen says what the site is, each hero butt
 - [x] Emails through PHPMailer, Resend and Gmail, you choose which goes first for quick emails and for news: new episodes and events to the waitlist, event answers, new messages to the team (`api/mail.php`, `api/send-mail.php`)
 - [x] Emails with a picture that leads to the page, and the social links
 - [x] Your own mailbox (any SMTP server) as a third way to send, set up in the admin
+- [x] Write an email to anyone, or to the whole waitlist, and see what was sent (`admin/Write.tsx`, `api/email.php`)
 - [x] Reminder email the day before an event, once, to who is coming
 - [x] Notifications on phones and computers: news for listeners, messages for the team
 - [x] Add and take off other admins (**Team**), each with a link to choose a password
