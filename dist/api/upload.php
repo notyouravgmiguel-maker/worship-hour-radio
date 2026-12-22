@@ -2,7 +2,8 @@
 /**
  * Takes files from a signed-in admin and keeps them in media/ on this hosting.
  *   POST {type, size, name}  ->  {key, part}
- *   Then the file as a form in parts of that many bytes, in order: key, size, from, part. The last one gives {url, copied}.
+ *   Then the file as a form in parts of that many bytes, in order: key, size, from, part. The last one gives {url, copy}.
+ *   With copy, 'later' or 'first' (listeners need it there): POST {copy: key}  ->  {url, copied}
  * With a bucket in worship-hour.env each file is also copied there. With r2_public too, listeners get it from there
  * and it does not stay on the hosting. copied is false when the storage did not take it; then it stays here.
  */
@@ -22,6 +23,7 @@ const TYPES = [
 ];
 
 const PART = 1572864; // PHP takes 2 MB at a time unless the host says otherwise
+const KEY = '~^(audio|images)/\d{4}/\d\d/(?:[a-z0-9-]{1,60}-)?([0-9a-f]{12})\.(mp3|m4a|jpg|png|webp)$~D';
 
 function take_part(): void
 {
@@ -32,7 +34,7 @@ function take_part(): void
     $size = filter_var($_POST['size'] ?? null, FILTER_VALIDATE_INT);
     $from = filter_var($_POST['from'] ?? null, FILTER_VALIDATE_INT);
     $part = $_FILES['part'];
-    if (!is_string($key) || !preg_match('~^(audio|images)/\d{4}/\d\d/(?:[a-z0-9-]{1,60}-)?([0-9a-f]{12})\.(mp3|m4a|jpg|png|webp)$~D', $key, $m)
+    if (!is_string($key) || !preg_match(KEY, $key, $m)
         || $size === false || $size < 1 || $size > ($m[1] === 'audio' ? 500 : 10) * MB
         || $from === false || $from < 0 || is_array($part['error']) || $part['error'] !== UPLOAD_ERR_OK || $part['size'] < 1 || $from + $part['size'] > $size) {
         answer(400, ['error' => 'A part of the file did not arrive well. Please try again.']);
@@ -60,23 +62,38 @@ function take_part(): void
     if ($to !== $size) {
         answer(200, ['have' => $to]);
     }
-    $copied = null;
-    $url = "media/$key";
-    if (storage_ready('r2_bucket')) {
-        try {
-            store('r2_bucket', $url, array_search($m[3], array_map(fn($t) => $t[1], TYPES), true), $file);
-            $copied = true;
-            $public = rtrim(settings()['r2_public'] ?? '', '/');
-            if ($public !== '') {
-                unlink($file);
-                $url = "$public/$url";
-            }
-        } catch (RuntimeException $e) {
-            error_log('Worship Hour: ' . $e->getMessage());
-            $copied = false;
-        }
+    // The copy is asked for on its own: it can take minutes, and the file is safe here already
+    answer(200, ['have' => $to, 'url' => "media/$key", 'copy' => !storage_ready('r2_bucket') ? null : (public_url($key) === '' ? 'later' : 'first')]);
+}
+
+/** Where listeners get the file when the bucket is public, or nothing */
+function public_url(string $key): string
+{
+    $public = rtrim(settings()['r2_public'] ?? '', '/');
+    return $public === '' ? '' : "$public/media/$key";
+}
+
+function copy_to_storage($key): void
+{
+    if (!is_string($key) || !preg_match(KEY, $key, $m) || !storage_ready('r2_bucket')) {
+        answer(400, ['error' => 'There is nothing to copy.']);
     }
-    answer(200, ['have' => $to, 'url' => $url, 'copied' => $copied]);
+    $file = dirname(__DIR__) . "/media/$key";
+    $public = public_url($key);
+    if (!is_file($file)) {
+        answer(404, ['error' => 'This file is not here.']);
+    }
+    ignore_user_abort(true); // the page may be closed by now
+    try {
+        store('r2_bucket', "media/$key", array_search($m[3], array_map(fn($t) => $t[1], TYPES), true), $file);
+    } catch (RuntimeException $e) {
+        error_log('Worship Hour: ' . $e->getMessage());
+        answer(200, ['url' => "media/$key", 'copied' => false]);
+    }
+    if ($public !== '') {
+        unlink($file);
+    }
+    answer(200, ['url' => $public === '' ? "media/$key" : $public, 'copied' => true]);
 }
 
 guarded(function () {
@@ -88,6 +105,9 @@ guarded(function () {
         take_part();
     }
     $body = sent();
+    if (isset($body['copy'])) {
+        copy_to_storage($body['copy']);
+    }
     $type = $body['type'] ?? null;
     $size = $body['size'] ?? null;
     if (!is_string($type) || !isset(TYPES[$type])) {
