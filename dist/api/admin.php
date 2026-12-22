@@ -109,6 +109,12 @@ function checked(string $field, array $rule, $value)
         case 'on_off':
             $good = in_array($value, ['on', 'off'], true);
             break;
+        case 'color': // goes into the pages and emails as it is
+            $good = is_string($value) && preg_match('/^#[0-9a-f]{6}$/D', $value);
+            break;
+        case 'order':
+            $good = is_string($value) && strlen($value) <= 500 && preg_match('/^[a-z]+(,[a-z]+)*$/D', $value);
+            break;
         case 'number_or_none':
         case 'number':
             $good = ($kind === 'number_or_none' && $value === null) || (is_int($value) && $value >= 0 && $value <= 2147483647);
@@ -162,7 +168,7 @@ function save(string $list, ?int $id, array $body): int
 {
     $fields = LISTS[$list]['fields'];
     if ($list === 'words') {
-        $fields['value'] = ['text' => ['text', 1000], 'photo' => ['file', 500], 'switch' => ['on_off']][rows($list, $id)[0]['kind']];
+        $fields['value'] = ['text' => ['text', 1000], 'photo' => ['file', 500], 'switch' => ['on_off'], 'color' => ['color'], 'order' => ['order']][rows($list, $id)[0]['kind']];
     }
     if ($unknown = array_diff_key($body, $fields)) {
         throw new DomainException('There is no field called ' . key($unknown) . '.');
@@ -177,6 +183,9 @@ function save(string $list, ?int $id, array $body): int
     }
     if (!$values) {
         throw new DomainException('There is nothing to save.');
+    }
+    if ($list === 'events' && isset($values['date'])) {
+        $values['reminded'] = 0; // on another day it needs its reminder again
     }
     $columns = array_keys($values);
     if ($id === null) {

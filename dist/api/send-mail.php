@@ -1,12 +1,13 @@
 <?php
 /**
- * Writes the emails about new episodes, events and messages, then sends everything that is waiting.
+ * Writes the emails and notifications about new episodes, events and messages, then sends everything that is waiting.
  * Run by a cPanel cron job every minute, never from the web. To test the settings:
  *   php send-mail.php you@example.com
  */
 declare(strict_types=1);
 
 require __DIR__ . '/mail.php';
+require __DIR__ . '/push.php';
 
 if (isset($_SERVER['REQUEST_METHOD'])) {
     answer(404, ['error' => 'Not found.']);
@@ -63,6 +64,50 @@ function tell_events(): void
     }
 }
 
+/** The phones hear it once, with or without email set up. What the admin does not want to announce stays quiet here too. */
+function tell_phones(): void
+{
+    $on = run("SELECT value FROM words WHERE name = 'feature.push'")->fetchColumn() !== 'off';
+    if (site_is_open()) {
+        $new = run('SELECT e.id, e.slug, e.title, p.name FROM episodes e JOIN programmes p ON p.id = e.programme_id WHERE ' . OUT . " AND e.pushed = 0 AND e.slug NOT LIKE 'sample-%' AND e.announced = 0 ORDER BY e.published_at, e.id")->fetchAll();
+        if ($new) {
+            run('UPDATE episodes SET pushed = 1 WHERE id IN (' . implode(', ', array_map('intval', array_column($new, 'id'))) . ')');
+        }
+        if ($new && $on) {
+            count($new) === 1 ? queue_push('news', $new[0]['title'], "New on {$new[0]['name']}", "episodes/{$new[0]['slug']}/") : queue_push('news', count($new) . ' new episodes to hear', implode(', ', array_column($new, 'title')), 'episodes/');
+        }
+    }
+    foreach (run('SELECT id, name, date FROM events WHERE signup = 1 AND announced = 0 AND pushed = 0 AND date >= CURDATE() ORDER BY date')->fetchAll() as $event) {
+        // Tomorrow already: the invitation is the reminder
+        run('UPDATE events SET pushed = 1, reminded = IF(date <= CURDATE() + INTERVAL 1 DAY, 1, reminded) WHERE id = ?', [$event['id']]);
+        if ($on) {
+            queue_push('news', "You are invited: {$event['name']}", day_in_words($event['date']), "events/?event={$event['id']}");
+        }
+    }
+}
+
+/** From nine in the morning on the day before: an email to who is coming, and a notification to the phones */
+function remind(): void
+{
+    foreach (run('SELECT id, name, date, place, pushed, date = CURDATE() AS today FROM events WHERE signup = 1 AND reminded = 0 AND date >= CURDATE() AND TIMESTAMP(date) - INTERVAL 15 HOUR <= NOW()')->fetchAll() as $event) {
+        $on = fn(string $what) => run('SELECT value FROM words WHERE name = ?', [$what])->fetchColumn() !== 'off';
+        $day = $event['today'] ? 'Today' : 'Tomorrow';
+        db()->beginTransaction();
+        run('UPDATE events SET reminded = 1 WHERE id = ?', [$event['id']]);
+        if ($on('send.reminders')) {
+            // Who signed up today just got an email about it
+            foreach (senders() ? run('SELECT name, email, token FROM guests WHERE event_id = ? AND coming = 1 AND signed_at < CURDATE()', [$event['id']])->fetchAll() : [] as $guest) {
+                $when = "$day, " . day_in_words($event['date']) . ($event['place'] === '' ? '' : "\n{$event['place']}");
+                queue_email('confirm', $guest['email'], "$day: {$event['name']}", "Hello {$guest['name']},\n\nWe look forward to seeing you.\n\n$when\n\nCan you not come after all? Press the button and tell us.", site_url() . "events/?me={$guest['token']}", 'Change my answer');
+            }
+            if ($on('feature.push') && $event['pushed']) { // only if they heard of it before
+                queue_push('news', "$day: {$event['name']}", $event['place'] ?: 'See you there!', "events/?event={$event['id']}");
+            }
+        }
+        db()->commit();
+    }
+}
+
 /** What people wrote stays off email: it only says that something came. At most one every 15 minutes. */
 function tell_team(): void
 {
@@ -101,8 +146,14 @@ try {
         exit;
     }
     touch(data_folder() . '/mail-ran.txt'); // the admin sees when this ran last
-    // Quiet until a sender is set up. And one at a time: the one before may still be busy.
-    if (!senders() || !run("SELECT GET_LOCK(CONCAT('worship hour mail ', DATABASE()), 0)")->fetchColumn()) {
+    // One at a time: the one before may still be busy
+    if (!run("SELECT GET_LOCK(CONCAT('worship hour mail ', DATABASE()), 0)")->fetchColumn()) {
+        exit;
+    }
+    remind();
+    tell_phones(); // before the emails: those mark the news as told
+    deliver_pushes(20);
+    if (!senders()) { // the news waits until one is set up
         exit;
     }
     if (site_is_open()) { // until then an episode's link only leads to the waitlist

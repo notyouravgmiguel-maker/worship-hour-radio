@@ -3,8 +3,9 @@
  * The email settings in the admin. Signed-in admins only. Keys and passwords go in and never come out again.
  * They are kept in worship-hour-forms/email.json, out of reach from the web and out of the backups.
  *   GET               what is set up
- *   POST {...}        change what is sent: mail_from, resend_key, gmail_user, gmail_password, notify. '' removes one.
- *                     And which to try first: quick_first, news_first, each Resend or Gmail
+ *   POST {...}        change what is sent: mail_from, resend_key, gmail_user, gmail_password,
+ *                     smtp_host, smtp_port, smtp_user, smtp_password, notify. '' removes one.
+ *                     And which to try first: quick_first, news_first, each Resend, Gmail or Mailbox
  *   POST {"test": true}   send a test to the admin who asks
  */
 declare(strict_types=1);
@@ -19,6 +20,7 @@ function state(): array
     return [
         'mail_from' => $s['mail_from'], 'has_resend_key' => $s['resend_key'] !== '',
         'gmail_user' => $s['gmail_user'], 'has_gmail_password' => $s['gmail_password'] !== '',
+        'smtp_host' => $s['smtp_host'], 'smtp_port' => (string) $s['smtp_port'], 'smtp_user' => $s['smtp_user'], 'has_smtp_password' => $s['smtp_password'] !== '',
         'notify' => array_values(array_filter(preg_split('/\s+/', (string) @file_get_contents(data_folder() . '/notify.txt')))),
         'senders' => array_keys(senders()),
         'quick_first' => $s['quick_first'], 'news_first' => $s['news_first'],
@@ -58,13 +60,16 @@ guarded(function () {
     }
 
     $new = [];
-    foreach (['mail_from', 'resend_key', 'gmail_user', 'gmail_password'] as $field) {
+    foreach (['mail_from', 'resend_key', 'gmail_user', 'gmail_password', 'smtp_host', 'smtp_port', 'smtp_user'] as $field) {
         if (isset($body[$field])) {
             $new[$field] = is_string($body[$field]) ? preg_replace('/\s+/', '', $body[$field]) : '?';
         }
     }
+    if (isset($body['smtp_password'])) { // this one may have spaces in it
+        $new['smtp_password'] = is_string($body['smtp_password']) && strlen($body['smtp_password']) <= 200 && !preg_match('/[\r\n\0]/', $body['smtp_password']) ? $body['smtp_password'] : '';
+    }
     $wrong = fn(string $field, bool $good) => ($new[$field] ?? '') !== '' && !$good;
-    foreach (['mail_from', 'gmail_user'] as $field) {
+    foreach (['mail_from', 'gmail_user', 'smtp_user'] as $field) {
         if ($wrong($field, (bool) filter_var($new[$field] ?? '', FILTER_VALIDATE_EMAIL))) {
             answer(400, ['error' => 'That email address does not look right.']);
         }
@@ -78,10 +83,16 @@ guarded(function () {
     if ($wrong('gmail_password', (bool) preg_match('/^[a-z]{16}$/D', $new['gmail_password'] ?? ''))) {
         answer(400, ['error' => 'This has to be the app password from Google: 16 letters. Your normal Gmail password does not work here.']);
     }
+    if ($wrong('smtp_host', strpos($new['smtp_host'] ?? '', '.') && filter_var($new['smtp_host'], FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME))) {
+        answer(400, ['error' => 'The mail server looks like mail.yourname.com.']);
+    }
+    if (isset($new['smtp_port']) && !in_array($new['smtp_port'], ['465', '587'], true)) {
+        answer(400, ['error' => 'Choose 465 or 587.']);
+    }
     foreach (['quick_first', 'news_first'] as $field) {
         if (isset($body[$field])) {
-            if (!in_array($body[$field], ['Resend', 'Gmail'], true)) {
-                answer(400, ['error' => 'Choose Resend or Gmail.']);
+            if (!in_array($body[$field], ['Resend', 'Gmail', 'Mailbox'], true)) {
+                answer(400, ['error' => 'Choose who goes first.']);
             }
             $new[$field] = $body[$field];
         }

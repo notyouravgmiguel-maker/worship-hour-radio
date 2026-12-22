@@ -31,6 +31,9 @@ guarded(function () {
         answer(200, ['ok' => true]);
     }
 
+    if (run("SELECT value FROM words WHERE name = 'feature.waitlist'")->fetchColumn() === 'off' && site_is_open()) {
+        answer(409, ['error' => 'The waitlist is closed.']);
+    }
     $email = is_string($body['email'] ?? null) ? strtolower(trim($body['email'])) : '';
     if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 190 || ($body['leave_empty'] ?? '') !== '') {
         answer(400, ['error' => 'That email address does not look right.']);

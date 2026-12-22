@@ -11,6 +11,7 @@
 declare(strict_types=1);
 
 require __DIR__ . '/../api/mail.php';
+require __DIR__ . '/../api/push.php';
 umask(0077);
 
 // Field => is it required?
@@ -86,6 +87,7 @@ $where = "the site's admin";
 try {
     run('INSERT INTO messages (form, received_at, `' . implode('`, `', array_keys($row)) . '`) VALUES (?, NOW()' . str_repeat(', ?', count($row)) . ')', array_merge([$form], array_values($row)));
     $saved = true;
+    queue_push('team', ['testimony' => 'Someone sent a testimony', 'prayer' => 'Someone asked for prayer', 'journey' => 'Someone wants to be on The Journey'][$form], 'Open the messages to read it.', 'admin/#/messages');
 } catch (Throwable $e) {
     error_log('Worship Hour forms: kept in a file, because ' . $e->getMessage());
     $where = "worship-hour-forms/$form.csv in cPanel's File Manager";

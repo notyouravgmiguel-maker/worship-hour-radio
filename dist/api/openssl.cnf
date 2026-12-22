@@ -1,0 +1,3 @@
+# PHP needs a settings file to make keys, and not every host has one. Nothing in it is secret.
+[req]
+distinguished_name = req
