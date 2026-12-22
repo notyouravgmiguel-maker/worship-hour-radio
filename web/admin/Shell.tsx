@@ -6,7 +6,7 @@ import { useTheme } from '../src/components/ThemeToggle'
 import { asset } from '../src/lib'
 import { call, useLoad, type Overview } from './api'
 import { sections, type Section } from './sections'
-import { Alerts, Find } from './Tools'
+import { Alerts, Find, Install } from './Tools'
 
 export const useOverview = () => useOutletContext<{ overview?: Overview; error: string; refresh: () => void }>()
 
@@ -78,7 +78,7 @@ export function Shell() {
         <div className="mt-5 border-t border-line pt-4"><Extras className={`${row} hover:bg-line/50`} /></div>
       </aside>
       <main ref={main} tabIndex={-1} className="mx-auto min-h-svh w-full max-w-4xl min-w-0 px-4 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-[calc(var(--bottom)+1.5rem)] outline-none sm:px-8 md:pt-10 md:pb-16">
-        <div className="mb-3 flex justify-end gap-2 md:-mt-4"><Find /><Alerts overview={overview} /></div>
+        <div className="mb-3 flex justify-end gap-2 md:-mt-4">{pathname === '/' && <Install />}<Find /><Alerts overview={overview} /></div>
         <Outlet context={{ overview, error, refresh: reload }} />
         {pathname === '/' && <div className="mt-8 divide-y divide-line overflow-hidden rounded-3xl bg-tint md:hidden"><Extras className="flex min-h-14 w-full cursor-pointer items-center gap-3 px-4 text-left text-lg font-semibold" /></div>}
       </main>

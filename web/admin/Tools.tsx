@@ -1,6 +1,7 @@
-import { Bell, CalendarCheck, CalendarX, MailOpen, Search, TriangleAlert, UserPlus, X } from 'lucide-react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Bell, CalendarCheck, CalendarX, Download, MailOpen, Search, TriangleAlert, UserPlus, X } from 'lucide-react'
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router'
+import { apple, installed, installPrompt, onInstallChange } from '../src/install'
 import { load, save } from '../src/lib'
 import { canNotify, notified, notify } from '../src/push'
 import { niceDate, rowsOf, type Overview } from './api'
@@ -37,6 +38,26 @@ function Sheet({ title, open, close, children }: { title: string; open: boolean;
         {open && children}
       </div>
     </dialog>
+  )
+}
+
+/** Puts the admin on the home screen or the desktop, as an app of its own. Gone once it is there */
+export function Install() {
+  const prompt = useSyncExternalStore(onInstallChange, installPrompt)
+  const [open, setOpen] = useState(false)
+  if (installed() || (!prompt && !apple)) return null
+  return (
+    <>
+      <button type="button" onClick={() => (prompt ? prompt.prompt() : setOpen(true))} className="flex h-12 cursor-pointer items-center gap-2 rounded-full bg-tint px-4 font-semibold transition hover:bg-line/50 active:scale-[0.96]"><Download size={22} aria-hidden /> Install app</button>
+      <Sheet title="Put it on your home screen" open={open} close={() => setOpen(false)}>
+        <ol className="mt-2 list-decimal space-y-2 pl-6 text-lg">
+          <li>Open this page in Safari.</li>
+          <li>Tap the Share button, the square with an arrow pointing up.</li>
+          <li>Tap “Add to Home Screen”, then “Add”.</li>
+        </ol>
+        <p className="mt-3 text-slate">Sign in once more when you open it from there.</p>
+      </Sheet>
+    </>
   )
 }
 

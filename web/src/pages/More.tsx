@@ -7,7 +7,7 @@ import { NotifyButton } from '../components/NotifyButton'
 import { useTheme } from '../components/ThemeToggle'
 import { contact, linked, platforms, words } from '../content'
 import { listenOn } from '../lib'
-import { installed, installPrompt, onInstallChange } from '../install'
+import { apple, installed, installPrompt, onInstallChange } from '../install'
 
 const row = 'flex min-h-15 w-full cursor-pointer items-center gap-4 px-4 py-2 text-left text-lg font-semibold transition-colors hover:bg-line/40 active:bg-line/60'
 
@@ -36,7 +36,6 @@ export function More() {
   const [prompt, setPrompt] = useState(installPrompt)
   const { theme, change } = useTheme()
   const listen = listenOn(platforms)
-  const apple = /iPhone|iPad/.test(navigator.userAgent) // Apple has no install button for sites to call
 
   useEffect(() => {
     document.title = 'More | Worship Hour Radio'

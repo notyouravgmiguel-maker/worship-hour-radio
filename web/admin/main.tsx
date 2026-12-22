@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client'
 import { createHashRouter, Navigate } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import '../src/index.css'
+import '../src/install'
 import { save } from '../src/lib'
 import { call } from './api'
 import { Asking } from './ask'
@@ -77,3 +78,6 @@ createRoot(document.getElementById('root')!).render(
     <Admin />
   </StrictMode>,
 )
+
+// Not while developing: it would serve yesterday's code
+if (import.meta.env.PROD) navigator.serviceWorker?.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {})

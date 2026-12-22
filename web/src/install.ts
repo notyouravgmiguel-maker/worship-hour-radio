@@ -16,6 +16,8 @@ addEventListener('beforeinstallprompt', (e) => {
 addEventListener('appinstalled', () => change(null))
 
 export const installPrompt = () => waiting
+/** Apple has no install button for sites to call. An iPad says it is a Mac, but no Mac has a touch screen */
+export const apple = /iPhone|iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
 export const installed = () => matchMedia('(display-mode: standalone)').matches
 export function onInstallChange(tell: () => void) {
   listeners.add(tell)
