@@ -16,7 +16,7 @@ import { List } from './List'
 import { Login } from './Login'
 import { Messages } from './Messages'
 import { section, sections } from './sections'
-import { Shell } from './Shell'
+import { Menu, Shell } from './Shell'
 import { Team } from './Team'
 import { Today } from './Today'
 import { Write } from './Write'
@@ -32,6 +32,7 @@ const router = createHashRouter([
     element: <Shell />,
     children: [
       { path: '/', element: <Today /> },
+      { path: '/menu', element: <Menu /> },
       { path: '/messages', element: <Messages /> },
       { path: '/write', element: <Write /> },
       { path: '/email', element: <Email /> },

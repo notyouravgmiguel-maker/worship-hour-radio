@@ -55,7 +55,7 @@ const lengthOf = (url: string) =>
   new Promise<number>((done, fail) => {
     const audio = new Audio()
     audio.preload = 'metadata'
-    audio.onloadedmetadata = () => (Number.isFinite(audio.duration) ? done(Math.max(1, Math.round(audio.duration))) : fail(new Error('We cannot tell how long this recording is. Save it as an MP3 and try again.')))
+    audio.onloadedmetadata = () => (Number.isFinite(audio.duration) ? done(Math.max(1, Math.round(audio.duration))) : fail(new Error('We cannot read this recording. Save it as an MP3 and try again.')))
     audio.onerror = () => fail(new Error('We cannot play this recording. Use an MP3 or M4A.'))
     audio.src = url
   })
@@ -96,7 +96,7 @@ function FileBox({ accept, icon, text, send, setBusy, describedBy }: { accept: s
         className={`relative flex min-h-24 cursor-pointer items-center justify-center gap-3 overflow-hidden rounded-2xl border-2 border-dashed p-4 text-center text-lg font-semibold transition-colors has-focus-visible:outline-3 has-focus-visible:outline-(--focus) ${over ? 'border-fg bg-amber text-ink' : 'border-slate bg-tint hover:bg-line/50'}`}
       >
         {part !== undefined && <span aria-hidden className="absolute inset-y-0 left-0 w-full origin-left bg-amber/60 transition-transform" style={{ transform: `scaleX(${part})` }} />}
-        <span className="relative flex items-center gap-3">{icon} <span role={part === undefined ? undefined : 'status'}>{part === undefined ? text : part < 1 ? `Working… ${Math.floor(part * 100)}%` : 'Nearly there…'}</span></span>
+        <span className="relative flex items-center gap-3">{icon} <span role={part === undefined ? undefined : 'status'}>{part === undefined ? text : part < 1 ? `Uploading… ${Math.floor(part * 100)}%` : 'Almost done…'}</span></span>
         <input
           type="file"
           accept={accept}
@@ -223,7 +223,7 @@ function AudioField({ field, row, set, setBusy }: Props) {
       {row.audio && (
         <div className="mb-3 rounded-2xl bg-tint p-4">
           <audio controls preload="metadata" src={asset(row.audio)} className="w-full" />
-          <p className="mt-2 text-slate">{sent && <strong className="text-fg">It is here. Press Save to keep it. </strong>}It lasts {clock(row.seconds ?? 0)}. Press play to check it is the right one.</p>
+          <p className="mt-2 text-slate">{sent && <strong className="text-fg">It is uploaded. Press Save to keep it. </strong>}It lasts {clock(row.seconds ?? 0)}. Press play to check it is the right one.</p>
         </div>
       )}
       <FileBox
@@ -236,14 +236,14 @@ function AudioField({ field, row, set, setBusy }: Props) {
       />
       {field.editor && (
         <div className="mt-3">
-          <FileBox accept={sounds} icon={<Scissors size={26} aria-hidden />} text="Edit a recording first: cut it, add music" setBusy={setBusy} send={editFirst} />
+          <FileBox accept={sounds} icon={<Scissors size={26} aria-hidden />} text="Edit a recording, then add it" setBusy={setBusy} send={editFirst} />
           {row.audio && <EditThis get={editThis} edit={editFirst} setBusy={setBusy} />}
         </div>
       )}
       {editing && <Suspense><Studio {...editing} /></Suspense>}
-      <p id="recording-hint" className="mt-2 text-slate">MP3, M4A, WAV, FLAC, OGG and more. What phones cannot play becomes an MP3 by itself. Keep this page open until it is finished.</p>
+      <p id="recording-hint" className="mt-2 text-slate">MP3, M4A, WAV, FLAC, OGG and more. If phones cannot play it, we turn it into an MP3 for you. Keep this page open until it is done.</p>
       <details className="mt-3">
-        <summary className="inline-block min-h-11 cursor-pointer py-2 font-semibold text-slate">It is already on the internet</summary>
+        <summary className="inline-block min-h-11 cursor-pointer py-2 font-semibold text-slate">My recording is already online</summary>
         {/* The podcast feed needs the size, and only an uploaded file tells it */}
         <PasteLink label="Paste the link of the recording. It plays on the site, but podcast apps only get recordings you upload here." take={async (url) => set({ audio: url, seconds: await lengthOf(url), bytes: 0 })} />
       </details>
@@ -270,7 +270,7 @@ function EditThis({ get, edit, setBusy }: { get: () => Promise<File>; edit: (fil
   }
   return (
     <>
-      <button type="button" onClick={start} aria-disabled={part !== undefined} className="pill mt-3 border border-slate hover:bg-tint"><Scissors size={18} aria-hidden /> {part === undefined ? 'Edit the one it has now' : part ? `Sending… ${Math.round(part * 100)}%` : 'One moment…'}</button>
+      <button type="button" onClick={start} aria-disabled={part !== undefined} className="pill mt-3 border border-slate hover:bg-tint"><Scissors size={18} aria-hidden /> {part === undefined ? 'Edit this recording' : part ? `Sending… ${Math.round(part * 100)}%` : 'One moment…'}</button>
       <p role="alert" className="mt-2 font-semibold empty:hidden">{error}</p>
     </>
   )
@@ -352,7 +352,7 @@ function PeopleField({ row, set, setBusy }: Props) {
             <label>What do they do?<input maxLength={150} value={person.role} onChange={(e) => change(i, { role: e.target.value })} className="field" /></label>
           </div>
           <PhotoField field={{ name: 'photo', label: 'Photo', kind: 'photo' }} value={person.photo ?? ''} onChange={(photo) => change(i, { photo })} setBusy={setBusy} />
-          <button type="button" onClick={() => set({ people: people.filter((_, at) => at !== i) })} className="pill mt-2 border border-slate hover:bg-line/50"><Trash2 size={18} aria-hidden /> Take {person.name || 'this person'} off</button>
+          <button type="button" onClick={() => set({ people: people.filter((_, at) => at !== i) })} className="pill mt-2 border border-slate hover:bg-line/50"><Trash2 size={18} aria-hidden /> Remove {person.name || 'this person'}</button>
         </fieldset>
       ))}
       <button type="button" onClick={() => set({ people: [...people, { name: '', role: '' }] })} className="pill justify-self-start border border-slate hover:bg-tint"><Plus size={20} aria-hidden /> Add a person</button>

@@ -66,7 +66,7 @@ export function Write() {
       <Top of={area} />
       {(!ready || !running) && (
         <div role="alert" className="mt-6 rounded-3xl border-2 border-fg p-5">
-          <p className="text-lg font-semibold">{ready ? 'The email timer is not running, so emails wait here.' : 'First choose who sends your emails.'}</p>
+          <p className="text-lg font-semibold">{ready ? 'Emails do not send by themselves yet, so yours will wait.' : 'First choose who sends your emails.'}</p>
           <Link to="/email" className="pill mt-3 border border-slate hover:bg-tint">Set up email</Link>
         </div>
       )}
@@ -86,7 +86,7 @@ export function Write() {
           {!everyone && (
             <div>
               <label htmlFor="to" className="text-lg font-bold">Their email address</label>
-              <p id="to-hint" className="text-slate">More than one? Put a comma between them, 50 at most. They do not see each other. Write only to people who know you, or your emails land in spam.</p>
+              <p id="to-hint" className="text-slate">More than one? Put a comma between them, 50 at most. They cannot see each other. Only write to people who know you, or your emails may go to spam.</p>
               <textarea id="to" aria-describedby="to-hint" required rows={2} inputMode="email" autoCapitalize="none" autoComplete="off" spellCheck={false} value={to} onChange={(e) => setTo(e.target.value)} className="field" />
             </div>
           )}
@@ -96,7 +96,7 @@ export function Write() {
           </div>
           <div>
             <label htmlFor="body" className="text-lg font-bold">Your message</label>
-            <p id="body-hint" className="text-slate">We add the station’s name on top and your social links at the bottom. Answers go to the email address in Our station.</p>
+            <p id="body-hint" className="text-slate">The station’s name goes on top, and your social links at the bottom. When people answer, it goes to the email address in Our station.</p>
             <textarea id="body" aria-describedby="body-hint" required maxLength={10000} rows={9} value={body} onChange={(e) => setBody(e.target.value)} className="field" />
           </div>
         </div>

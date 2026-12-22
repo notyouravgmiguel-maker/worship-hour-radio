@@ -1,10 +1,9 @@
-import { ArrowRight, Check, Plus } from 'lucide-react'
+import { ArrowRight, CalendarPlus, Check, PenLine, Plus } from 'lucide-react'
 import { useEffect } from 'react'
 import { Link } from 'react-router'
 import { rowsOf, useLoad } from './api'
 import { OpenSite } from './Open'
-import { Badge, useOverview } from './Shell'
-import { sections } from './sections'
+import { useOverview } from './Shell'
 
 const guide = 'https://github.com/notyouravgmiguel-maker/worship-hour-radio/blob/main/docs/DEPLOY.md'
 
@@ -18,15 +17,15 @@ export function Today() {
   const hour = new Date().getHours()
   const steps = o && site ? [
     { done: Boolean(site.whatsapp || site.email), text: 'Add your phone number or email', to: '/station' },
-    { done: site.people?.length > 0, text: 'Say who runs the station', to: '/station' },
+    { done: site.people?.length > 0, text: 'Say who people will hear', to: '/station' },
     { done: Boolean(site.podcast_cover), text: 'Add your podcast picture', to: '/podcast' },
-    { done: o.uploads_ready, text: 'Connect the storage, so you can upload files', to: `${guide}#uploads` },
-    { done: o.email_ready, text: 'Connect email, so the site can write to people', to: '/email' },
-    { done: o.samples === 0, text: 'Swap the sample episodes for real ones', to: '/episodes' },
+    { done: o.uploads_ready, text: 'Set up a place to keep your recordings', to: `${guide}#uploads` },
+    { done: o.email_ready, text: 'Set up email, so the site can write to people', to: '/email' },
+    { done: o.samples === 0, text: 'Change the example episodes for your own', to: '/episodes' },
   ] : []
   const done = steps.filter((s) => s.done).length
   const numbers = o && [
-    { n: o.episodes_out, text: o.episodes_out === 1 ? 'episode people can hear' : 'episodes people can hear', to: '/episodes' },
+    { n: o.episodes_out, text: o.episodes_out === 1 ? 'episode on the site' : 'episodes on the site', to: '/episodes' },
     { n: o.new_messages, text: o.new_messages === 1 ? 'message to read' : 'messages to read', to: '/messages' },
     { n: o.subscribers, text: o.subscribers === 1 ? 'person on the waitlist' : 'people on the waitlist', to: '/waitlist' },
   ]
@@ -45,11 +44,18 @@ export function Today() {
         <ArrowRight size={26} aria-hidden className="transition-transform group-hover:translate-x-1 max-sm:hidden" />
       </Link>
 
-      <ul className="mt-4 grid grid-cols-3 gap-3 sm:gap-4">
+      <ul className="mt-3 grid grid-cols-2 gap-3 sm:mt-4 sm:gap-4">
+        {[{ to: '/write', text: 'Write an email', Icon: PenLine }, { to: '/events/new', text: 'Add an event', Icon: CalendarPlus }].map(({ to, text, Icon }) => (
+          <li key={to}><Link to={to} className="flex min-h-16 items-center gap-3 rounded-3xl border border-slate px-4 py-3 text-lg leading-tight font-bold transition hover:bg-tint active:scale-[0.98] sm:px-6"><Icon size={24} aria-hidden className="shrink-0" /> {text}</Link></li>
+        ))}
+      </ul>
+
+      <h2 className="mt-8 text-2xl">Right now</h2>
+      <ul className="mt-3 grid grid-cols-3 gap-3 sm:gap-4">
         {(numbers ?? [0, 1, 2].map(() => null)).map((item, i) => (
           <li key={i} className="min-h-28 rounded-3xl bg-tint">
             {item && (
-              <Link to={item.to} className="block h-full rounded-3xl p-4 transition-colors hover:bg-line/50 sm:p-5">
+              <Link to={item.to} className="block h-full rounded-3xl p-3.5 transition-colors hover:bg-line/50 sm:p-5">
                 <span className="block font-display text-4xl leading-none font-extrabold tabular-nums sm:text-5xl">{item.n}</span>
                 <span className="mt-2 block leading-snug text-pretty text-slate">{item.text}</span>
               </Link>
@@ -88,18 +94,6 @@ export function Today() {
           </ul>
         </section>
       )}
-
-      <h2 className="mt-10 text-2xl">Everything you can change</h2>
-      <ul className="mt-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
-        {sections.map((s) => (
-          <li key={s.path}>
-            <Link to={`/${s.path}`} className="flex h-full flex-col gap-3 rounded-3xl bg-tint p-4 transition hover:bg-line/50 active:scale-[0.98] sm:p-5">
-              <Badge of={s} big />
-              <span><span className="block font-display text-xl leading-tight font-bold">{s.name}</span><span className="mt-1 block leading-snug text-pretty text-slate">{s.hint}</span></span>
-            </Link>
-          </li>
-        ))}
-      </ul>
     </>
   )
 }

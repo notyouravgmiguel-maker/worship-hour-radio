@@ -36,7 +36,7 @@ export function Team() {
     if (await send({ email }, 'Added')) setEmail('')
   }
   async function takeOff(person: Person) {
-    if (await ask({ title: `Take ${person.email} off the team?`, text: 'They are signed out at once and cannot come back in.', yes: 'Take off', no: 'Keep' })) send({ id: person.id, delete: true }, 'Taken off')
+    if (await ask({ title: `Remove ${person.email} from the team?`, text: 'They are signed out now and cannot come back in.', yes: 'Remove', no: 'Keep' })) send({ id: person.id, delete: true }, 'Removed')
   }
 
   return (
@@ -44,7 +44,7 @@ export function Team() {
       <Top of={section('team')} />
       <form onSubmit={invite} className="mt-8 rounded-3xl bg-tint p-5 sm:p-7">
         <label htmlFor="new-admin" className="text-xl font-bold">Who do you want to add?</label>
-        <p id="new-admin-hint" className="text-slate">They can do everything you can do here, also take people off. Only add someone you trust.</p>
+        <p id="new-admin-hint" className="text-slate">They can change everything here, just like you. Only add someone you trust.</p>
         <div className="mt-2 flex flex-col gap-3 sm:flex-row">
           <input id="new-admin" type="email" required maxLength={190} autoComplete="off" placeholder="Their email" aria-describedby="new-admin-hint" value={email} onChange={(e) => setEmail(e.target.value)} className="field mt-0" />
           <button type="submit" aria-disabled={busy} className="pill shrink-0 bg-amber text-ink aria-disabled:opacity-60"><UserPlus size={20} aria-hidden /> Add them</button>
@@ -55,7 +55,7 @@ export function Team() {
         {data?.link && (
           <section className="mt-4 rounded-3xl bg-ink p-5 text-white sm:p-7">
             <h2 className="text-2xl">A link for {data.email}</h2>
-            <p className="mt-1 text-white/80">{data.emailed ? 'We are emailing it to them. You can also send it yourself.' : 'Email is not set up yet, so send it to them yourself.'} It works once, for seven days. Whoever has it can come in, so send it to nobody else.</p>
+            <p className="mt-1 text-white/80">{data.emailed ? 'We are emailing it to them. You can also send it yourself.' : 'Email is not set up yet, so send it to them yourself.'} It works one time, for seven days. Anyone with this link can come in, so only send it to them.</p>
             <p className="mt-3 font-semibold wrap-anywhere text-amber select-all">{data.link}</p>
             <button type="button" onClick={() => copy(data.link!)} className="pill mt-4 bg-white text-ink"><Copy size={18} aria-hidden /> Copy the link</button>
           </section>
@@ -70,7 +70,7 @@ export function Team() {
                 <span className="text-slate">{person.joined ? 'Can sign in' : 'Has not chosen a password yet'}</span>
               </span>
               <button type="button" onClick={() => send({ id: person.id, link: true }, 'Here is a new link')} className="pill border border-slate hover:bg-tint"><KeyRound size={18} aria-hidden /> New password link</button>
-              {!person.me && <button type="button" onClick={() => takeOff(person)} aria-label={`Take ${person.email} off the team`} className="grid size-12 shrink-0 cursor-pointer place-items-center rounded-full hover:bg-tint"><Trash2 size={20} aria-hidden /></button>}
+              {!person.me && <button type="button" onClick={() => takeOff(person)} aria-label={`Remove ${person.email} from the team`} className="grid size-12 shrink-0 cursor-pointer place-items-center rounded-full hover:bg-tint"><Trash2 size={20} aria-hidden /></button>}
             </li>
           ))}
         </ul>

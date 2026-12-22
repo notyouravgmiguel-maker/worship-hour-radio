@@ -61,7 +61,7 @@ export function Email() {
     }
   }
   async function remove(name: Secret) {
-    if (await ask({ title: 'Take it out?', text: 'Emails will not go out this way until you put a new one in.', yes: 'Take it out', no: 'Keep it' })) store({ [name]: '' }, 'Taken out')
+    if (await ask({ title: 'Remove it?', text: 'This account cannot send emails until you add a new one.', yes: 'Remove it', no: 'Keep it' })) store({ [name]: '' }, 'Removed')
   }
   async function test() {
     setBusy(true)
@@ -75,7 +75,7 @@ export function Email() {
   }
 
   const kept = (name: Secret) => (
-    <p className="mt-1.5 text-slate">One is saved. We never show it. <button type="button" onClick={() => remove(name)} className="min-h-11 cursor-pointer font-semibold underline underline-offset-4">Take it out</button></p>
+    <p className="mt-1.5 text-slate">Saved. We keep it hidden. <button type="button" onClick={() => remove(name)} className="min-h-11 cursor-pointer font-semibold underline underline-offset-4">Remove it</button></p>
   )
   const working = data.ran !== null && data.ran < 900
   const card = 'grid gap-5 rounded-3xl border border-line p-5 sm:p-7'
@@ -83,16 +83,16 @@ export function Email() {
   return (
     <>
       <Top of={area} />
-      <p className="mt-4 text-slate">PHPMailer is built in and sends every email. You only tell it which account to use.</p>
+      <p className="mt-4 text-slate">Choose the account that sends your emails. One is enough.</p>
       <section className="mt-8 rounded-3xl bg-tint p-5 sm:p-7">
         <h2 className="sr-only">Is it working?</h2>
         <ul className="grid gap-5">
-          <Step done={data.senders.length > 0} title={data.senders.length > 0 ? `Emails go out through ${data.senders.map(called).join(', then ')}` : 'Choose who sends your emails'}>
-            {data.senders.length > 0 ? 'Send yourself a test to be sure.' : 'Fill in one of the three below: Gmail, your own mailbox or Resend. One is enough.'}
+          <Step done={data.senders.length > 0} title={data.senders.length > 0 ? `Emails go out through ${data.senders.map(called).join(', then ')}` : 'Choose the account that sends your emails'}>
+            {data.senders.length > 0 ? 'Send yourself a test to be sure.' : 'Fill in one of the three below: Gmail, your own mailbox or Resend.'}
           </Step>
-          <Step done={working} title={working ? 'The email timer is running' : 'The email timer is not running'}>
-            {working ? 'It looks for new emails to send all the time.' : (
-              <>Nothing goes out without it. In cPanel, open <strong>Cron Jobs</strong>, choose “Once per minute”, and paste this: <code className="mt-2 block rounded-xl bg-card p-3 text-sm wrap-anywhere text-fg select-all">{data.command}</code></>
+          <Step done={working} title={working ? 'Emails send by themselves' : 'Emails do not send by themselves yet'}>
+            {working ? 'Your hosting looks for new emails every minute.' : (
+              <>Emails wait here until you do this once. In cPanel, open <strong>Cron Jobs</strong>, choose “Once per minute”, and paste this: <code className="mt-2 block rounded-xl bg-card p-3 text-sm wrap-anywhere text-fg select-all">{data.command}</code></>
             )}
           </Step>
         </ul>
@@ -106,8 +106,8 @@ export function Email() {
 
       {data.senders.length > 1 && (
         <section className={`${card} mt-6`}>
-          <div><h2 className="text-2xl">Who goes first?</h2><p className="text-slate">The others help when the first cannot send. Resend stops at 100 emails a day on its free plan, so with a long waitlist let another one send the news.</p></div>
-          {([['quick_first', 'Quick ones', 'Confirming an email, event answers, and what the team gets. Always sent before the news.'], ['news_first', 'News for the whole waitlist', 'New episodes, events, and the day the website opens.']] as const).map(([name, title, text]) => (
+          <div><h2 className="text-2xl">Who goes first?</h2><p className="text-slate">If the first one cannot send, the next one tries. Resend’s free plan stops at 100 emails a day, so for a long waitlist choose another one for news.</p></div>
+          {([['quick_first', 'Emails to one person', 'Such as answers about an event, and emails you write. These always go first.'], ['news_first', 'Emails to the whole waitlist', 'New episodes, events, and the day the website opens.']] as const).map(([name, title, text]) => (
             <fieldset key={name}>
               <legend className="text-lg font-bold">{title}</legend>
               <p className="text-slate">{text}</p>
@@ -126,7 +126,7 @@ export function Email() {
       <form onSubmit={submit} className="mt-6">
         <div className="grid gap-6">
           <section className={card}>
-            <div><h2 className="text-2xl">Gmail</h2><p className="text-slate">The easy way. Up to about 500 emails a day. Use an account made for the station: people see its address.</p></div>
+            <div><h2 className="text-2xl">Gmail</h2><p className="text-slate">The easy way, up to about 500 emails a day. People see this address, so use one made for the station.</p></div>
             <div><label htmlFor="gmail_user" className="text-lg font-bold">Gmail address</label><input {...box('gmail_user', { type: 'email', maxLength: 190 })} /></div>
             <div>
               <label htmlFor="gmail_password" className="text-lg font-bold">App password</label>
@@ -136,7 +136,7 @@ export function Email() {
             </div>
           </section>
           <section className={card}>
-            <div><h2 className="text-2xl">Your own mailbox</h2><p className="text-slate">Any email account that gives you a mail server, such as hello@yourname.com on your hosting. Make one in cPanel under <strong>Email Accounts</strong>, then press <strong>Connect Devices</strong> there to see these answers.</p></div>
+            <div><h2 className="text-2xl">Your own mailbox</h2><p className="text-slate">An email address on your own website, such as hello@yourname.com. In cPanel, open <strong>Email Accounts</strong> and press <strong>Connect Devices</strong>. The answers are there.</p></div>
             <div><label htmlFor="smtp_user" className="text-lg font-bold">Email address</label><input {...box('smtp_user', { type: 'email', maxLength: 190 })} /></div>
             <div>
               <label htmlFor="smtp_password" className="text-lg font-bold">Its password</label>
@@ -144,15 +144,15 @@ export function Email() {
               {data.has_smtp_password && kept('smtp_password')}
             </div>
             <div className="grid gap-5 sm:grid-cols-[1fr_10rem]">
-              <div><label htmlFor="smtp_host" className="text-lg font-bold">Outgoing server</label><input {...box('smtp_host', { placeholder: 'mail.yourname.com', maxLength: 190, inputMode: 'url' })} /></div>
+              <div><label htmlFor="smtp_host" className="text-lg font-bold">Outgoing server (SMTP)</label><input {...box('smtp_host', { placeholder: 'mail.yourname.com', maxLength: 190, inputMode: 'url' })} /></div>
               <div><label htmlFor="smtp_port" className="text-lg font-bold">Port</label><select {...box('smtp_port')}><option>465</option><option>587</option></select></div>
             </div>
           </section>
           <section className={card}>
-            <div><h2 className="text-2xl">Resend</h2><p className="text-slate">For when you have your own website address. Free up to 100 emails a day. With both filled in, you choose which one goes first.</p></div>
-            <div><label htmlFor="mail_from" className="text-lg font-bold">Send from</label><p className="text-slate">Such as hello@yourname.com. Add that name to <Out to="https://resend.com/domains">Resend’s domains</Out> first.</p><input {...box('mail_from', { type: 'email', maxLength: 190 })} /></div>
+            <div><h2 className="text-2xl">Resend</h2><p className="text-slate">A service made for sending emails. Free for up to 100 a day. You need your own website address.</p></div>
+            <div><label htmlFor="mail_from" className="text-lg font-bold">Send from</label><p className="text-slate">Such as hello@yourname.com. First add your website address to <Out to="https://resend.com/domains">Resend’s domains</Out>.</p><input {...box('mail_from', { type: 'email', maxLength: 190 })} /></div>
             <div>
-              <label htmlFor="resend_key" className="text-lg font-bold">Key</label>
+              <label htmlFor="resend_key" className="text-lg font-bold">Resend key</label>
               <p className="text-slate">Make one at <Out to="https://resend.com/api-keys">Resend’s API keys</Out>, with “Sending access”.</p>
               <input {...box('resend_key', { type: 'password', autoComplete: 'new-password', maxLength: 210 })} />
               {data.has_resend_key && kept('resend_key')}
@@ -160,8 +160,8 @@ export function Email() {
           </section>
           <section className={card}>
             <div>
-              <h2><label htmlFor="notify" className="text-2xl">Who should hear when something arrives?</label></h2>
-              <p className="text-slate">Everyone who can sign in here gets an email already. Add others, one on each line.</p>
+              <h2><label htmlFor="notify" className="text-2xl">Who gets an email when someone writes?</label></h2>
+              <p className="text-slate">Everyone on the Team page already does. Add more email addresses here, one on each line.</p>
               <textarea {...box('notify', { rows: 3, inputMode: 'email' })} />
             </div>
           </section>

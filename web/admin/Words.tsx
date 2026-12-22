@@ -4,7 +4,7 @@ import { Link, useParams } from 'react-router'
 import { asset } from '../src/lib'
 import originals from '../src/words.json'
 import { rowsOf, save, useLoad, type Row } from './api'
-import { say } from './ask'
+import { say, sorry } from './ask'
 import { OpenSite } from './Open'
 import { Back, SaveBar, useKeepSafe } from './Edit'
 import { LongText, PhotoField, Switch } from './fields'
@@ -66,7 +66,7 @@ export function WordsOf() {
       return row && (changes[row.id] ?? (row.value || original(row)))
     }
     const [main, dark] = [colour('look.main'), colour('look.dark')]
-    if (main && dark && contrast(main, dark) < 4.5) return setError('These two colours are too much alike to read. Make the main one lighter, or the dark one darker.')
+    if (main && dark && contrast(main, dark) < 4.5) return setError('These two colours look too much the same. Make the main one lighter, or the dark one darker.')
     if (dark && contrast(dark, '#ffffff') < 4.5) return setError('White words are hard to read on this dark colour. Make it darker.')
     setBusy(true)
     setError('')
@@ -111,7 +111,7 @@ export function WordsOf() {
 function Word({ row, programmes, value, change, setBusy }: { row: Row; programmes: Row[]; value: string; change: (value: string) => void; setBusy: (on: boolean) => void }) {
   const id = useId()
   const back = value !== original(row) && (
-    <button type="button" onClick={() => change(original(row))} className="mt-1 inline-flex min-h-11 cursor-pointer items-center gap-2 font-semibold text-slate"><RotateCcw size={18} aria-hidden /> Put back the first one</button>
+    <button type="button" onClick={() => change(original(row))} className="mt-1 inline-flex min-h-11 cursor-pointer items-center gap-2 font-semibold text-slate"><RotateCcw size={18} aria-hidden /> Use the old one again</button>
   )
   if (row.kind === 'photo') {
     return (
@@ -157,7 +157,7 @@ async function flip(row: Row, on: boolean, put: (value: string) => void) {
     say(on ? 'It is on' : 'It is off')
   } catch (problem) {
     put(row.value)
-    say((problem as Error).message)
+    sorry((problem as Error).message)
   }
 }
 
@@ -186,7 +186,7 @@ export function Switches() {
       say('Moved')
     } catch (problem) {
       put(order!)(order!.value)
-      say((problem as Error).message)
+      sorry((problem as Error).message)
     }
     setMoving(false)
   }
@@ -203,7 +203,7 @@ export function Switches() {
             <div className="mt-3 grid gap-2">{data.filter((r) => r.name.startsWith('feature.') && !alerts.includes(r.name)).map((row) => <div key={row.id}>{one(row)}</div>)}</div>
           </section>
           <section className="mt-8">
-            <h2 className="text-2xl">Telling people</h2>
+            <h2 className="text-2xl">Messages to people</h2>
             <div className="mt-3 grid gap-2">{data.filter((r) => alerts.includes(r.name)).map((row) => <div key={row.id}>{one(row)}</div>)}</div>
             <Link to={`/words/${encodeURIComponent('Message at the top')}`} className="mt-1 inline-flex min-h-11 items-center font-semibold underline underline-offset-4">Change what the message says</Link>
           </section>

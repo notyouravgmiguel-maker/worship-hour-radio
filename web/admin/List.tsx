@@ -2,7 +2,7 @@ import { ArrowDown, ArrowUp, ChevronRight, Plus, Search, Trash2 } from 'lucide-r
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { rowsOf, save, useLoad, type Row } from './api'
-import { ask, say } from './ask'
+import { ask, say, sorry } from './ask'
 import { pictureUrl } from './fields'
 import type { Section } from './sections'
 import { Top, Waiting } from './Shell'
@@ -31,20 +31,20 @@ export function List({ of }: { of: Section }) {
       for (const r of ordered) if (rows.find((old) => old.id === r.id)!.sort_order !== r.sort_order) await save(list, r.id, { sort_order: r.sort_order })
       say('Moved')
     } catch (problem) {
-      say((problem as Error).message)
+      sorry((problem as Error).message)
       reload()
     }
     setMoving(false)
   }
 
   async function takeOff(row: Row) {
-    if (!(await ask({ title: `Take ${of.title!(row)} off the list?`, text: 'They will not get our emails any more. They can join again themselves.', yes: 'Take off', no: 'Keep' }))) return
+    if (!(await ask({ title: `Remove ${of.title!(row)}?`, text: 'They will not get our emails any more. They can join again themselves.', yes: 'Remove', no: 'Keep' }))) return
     try {
       await save(list, row.id, { delete: true })
       setData(rows!.filter((r) => r !== row))
-      say('Taken off')
+      say('Removed')
     } catch (problem) {
-      say((problem as Error).message)
+      sorry((problem as Error).message)
     }
   }
 
@@ -53,7 +53,7 @@ export function List({ of }: { of: Section }) {
       <Top of={of}>
         {!of.fixed && <Link to={`/${of.path}/new`} className="pill bg-amber text-lg text-ink max-sm:w-full"><Plus size={22} aria-hidden /> Add {/^[aeiou]/.test(of.one!) ? 'an' : 'a'} {of.one}</Link>}
       </Top>
-      {list === 'subscribers' && <div className="mt-6"><OneSwitch name="feature.waitlist" label="People can join the waitlist" hint="Off: the page and the form are gone. The website stays the same, and who joined still gets emails." /></div>}
+      {list === 'subscribers' && <div className="mt-6"><OneSwitch name="feature.waitlist" label="People can join the waitlist" hint="If you turn this off, the page and form are hidden. People who joined still get emails." /></div>}
       {rows && rows.length > 8 && (
         <label className="relative mt-6 block">
           <span className="sr-only">Search</span>
@@ -62,9 +62,9 @@ export function List({ of }: { of: Section }) {
         </label>
       )}
       {!found ? <Waiting error={error} retry={reload} /> : found.length === 0 ? (
-        <p className="mt-8 rounded-3xl bg-tint p-8 text-center text-lg text-slate">{search ? 'Nothing has those words.' : of.fields ? 'Nothing here yet. Press the yellow button to add the first one.' : 'Nobody has joined yet. The form is on the home page of the site.'}</p>
+        <p className="mt-8 rounded-3xl bg-tint p-8 text-center text-lg text-slate">{search ? 'Nothing found. Try another word.' : of.fields ? 'Nothing here yet. Press the yellow button to add the first one.' : 'Nobody has joined yet. The form is on the home page of the site.'}</p>
       ) : (
-        <ul className="mt-6 divide-y divide-line">
+        <ul className="mt-6 divide-y divide-line overflow-hidden rounded-3xl bg-tint">
           {found.map((row, i) => {
             const badge = of.badge?.(row)
             const inside = (
@@ -78,18 +78,18 @@ export function List({ of }: { of: Section }) {
               </>
             )
             return (
-              <li key={row.id} className="flex items-center gap-1">
+              <li key={row.id} className="flex items-center gap-1 has-[button]:pr-2">
                 {of.fields ? (
-                  <Link to={`/${of.path}/${row.id}`} className="flex min-w-0 flex-1 items-center gap-4 rounded-2xl py-3 transition-colors hover:bg-tint sm:px-3">{inside}{!of.sorted && <ChevronRight size={22} aria-hidden className="shrink-0 text-slate" />}</Link>
+                  <Link to={`/${of.path}/${row.id}`} className="flex min-w-0 flex-1 items-center gap-4 px-3 py-3 transition-colors hover:bg-line/50 active:bg-line/50 sm:px-5">{inside}{!of.sorted && <ChevronRight size={22} aria-hidden className="shrink-0 text-slate" />}</Link>
                 ) : (
                   <>
-                    <div className="flex min-w-0 flex-1 items-center gap-4 py-3">{inside}</div>
-                    <button type="button" onClick={() => takeOff(row)} aria-label={`Take ${of.title!(row)} off the list`} className="grid size-12 shrink-0 cursor-pointer place-items-center rounded-full hover:bg-tint"><Trash2 size={20} aria-hidden /></button>
+                    <div className="flex min-w-0 flex-1 items-center gap-4 px-3 py-3 sm:px-5">{inside}</div>
+                    <button type="button" onClick={() => takeOff(row)} aria-label={`Remove ${of.title!(row)}`} className="grid size-12 shrink-0 cursor-pointer place-items-center rounded-full hover:bg-line/50"><Trash2 size={20} aria-hidden /></button>
                   </>
                 )}
-                {list === 'events' && (row.signup || row.coming + row.not_coming > 0) ? <Link to={`/events/${row.id}/guests`} aria-label={`Who is coming to ${row.name}: ${row.coming}`} className="grid min-w-20 shrink-0 place-items-center rounded-2xl bg-amber px-3 py-2 text-ink active:scale-[0.97]"><span className="font-display text-2xl leading-none font-extrabold tabular-nums">{row.coming}</span><span className="font-semibold">coming</span></Link> : null}
+                {list === 'events' && (row.signup || row.coming + row.not_coming > 0) ? <Link to={`/events/${row.id}/guests`} aria-label={`Who is coming to ${row.name}: ${row.coming}`} className="mr-3 grid min-w-20 shrink-0 place-items-center rounded-2xl bg-amber px-3 py-2 text-ink active:scale-[0.97]"><span className="font-display text-2xl leading-none font-extrabold tabular-nums">{row.coming}</span><span className="font-semibold">coming</span></Link> : null}
                 {of.sorted && !search && [[-1, 'up', ArrowUp, i === 0] as const, [1, 'down', ArrowDown, i === found.length - 1] as const].map(([by, way, Arrow, end]) => (
-                  <button key={way} type="button" onClick={() => !end && move(row, by)} aria-disabled={end} aria-label={`Move ${of.title!(row)} ${way}`} className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full hover:bg-tint aria-disabled:opacity-25"><Arrow size={20} aria-hidden /></button>
+                  <button key={way} type="button" onClick={() => !end && move(row, by)} aria-disabled={end} aria-label={`Move ${of.title!(row)} ${way}`} className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full hover:bg-line/50 aria-disabled:opacity-25"><Arrow size={20} aria-hidden /></button>
                 ))}
               </li>
             )

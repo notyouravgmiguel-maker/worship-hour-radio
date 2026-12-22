@@ -106,7 +106,7 @@ The site writes to people who join the waitlist ("please confirm", then new epis
 - **Pictures and social links:** each news email shows a picture that leads to the page: the episode's cover, or the station's. The social links from **Our station** and **Podcast** are at the bottom. The pictures only show once the site is on the internet.
 - **A new episode is announced within a minute or so of coming out**, and that cannot be undone. To publish without an email, set `announced` to 1 in the `episodes` table first. The samples are never announced.
 - **An event is only announced** when "People can sign up" is on. Its form has a switch to leave the email out.
-- **The day before an event**, from nine in the morning, everyone who said they are coming gets a reminder, once. Switch it off under **On and off**.
+- **The day before an event**, from nine in the morning, everyone who said they are coming gets a reminder, once. Switch it off under **Show or hide**.
 - The keys are kept in `worship-hour-forms/email.json` in your home folder, outside the website. The admin never shows them again. `mail_from`, `resend_key`, `gmail_user` and `gmail_password` in `worship-hour.env` still work; what is saved in the admin wins.
 - Emails that did not go out are tried again for about five days. The reason is in the `emails` table, under `error`.
 - Resend does not tell the site when an address bounces. Look at its dashboard now and then, and delete those addresses from `subscribers`.
@@ -135,8 +135,8 @@ It keeps the newest 8 backups in `worship-hour-backups/` in your home folder, an
 
 The website is open from the start. The waitlist is its own page beside it: `https://yourdomain.com/wrship/waitlist/`, with its own picture and text in WhatsApp and Facebook. It needs the database.
 
-- **To take it away:** in the admin, **On and off** → **Waitlist page and form**. The website stays as it is, and people who joined still get emails.
-- **To hide the website for a while:** **On and off** → **Close it**. Then visitors only see the waitlist, and new episodes are not announced. Whoever has signed in to the admin still sees everything. It is a curtain, not a lock.
+- **To take it away:** in the admin, **Show or hide** → **Waitlist page and form**. The website stays as it is, and people who joined still get emails.
+- **To hide the website for a while:** **Show or hide** → **Close it**. Then visitors only see the waitlist, and new episodes are not announced. Whoever has signed in to the admin still sees everything. It is a curtain, not a lock.
 
 ## Podcast feed
 

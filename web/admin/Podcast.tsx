@@ -3,9 +3,9 @@ import { Link } from 'react-router'
 import { BrandLogo, brandName, type Brand } from '../src/components/BrandLogo'
 import { asset } from '../src/lib'
 import { rowsOf, stationNow, useLoad, type Row } from './api'
-import { say } from './ask'
+import { say, sorry } from './ask'
 
-export const copy = (text: string) => navigator.clipboard.writeText(text).then(() => say('Copied'), () => say('Hold the text to copy it'))
+export const copy = (text: string) => navigator.clipboard.writeText(text).then(() => say('Copied'), () => sorry('Hold the text to copy it'))
 
 const doors: [Brand, string][] = [
   ['spotify', 'https://creators.spotify.com/'],
@@ -16,8 +16,8 @@ const doors: [Brand, string][] = [
 
 /** Why an episode is not in the feed. The same rules as api/rss.php */
 function missing(e: Row, off: Set<number>) {
-  if (!e.published) return 'Not on the site yet'
-  if (e.published_at.slice(0, 16) > stationNow()) return 'Comes out later, and goes in by itself'
+  if (!e.published) return 'Only you can see it'
+  if (e.published_at.slice(0, 16) > stationNow()) return 'Comes out later, and then goes by itself'
   if (off.has(e.programme_id)) return 'Its programme is off'
   if (!/\.(mp3|m4a)$/.test(e.audio)) return 'The recording is not an MP3 or M4A'
   if (!e.bytes) return 'The recording is a link. Upload it here instead'
@@ -31,7 +31,7 @@ export function Podcast({ site }: { site: Partial<Row> }) {
   const left = real.flatMap((e) => missing(e, data!.off) ?? [] ).length
   const steps = data && [
     { done: Boolean(site.podcast_cover), text: 'A podcast picture', how: 'Add it below.' },
-    { done: Boolean(site.email), text: 'A public email. The apps send a code to it', how: <Link to="/station" className="font-semibold underline underline-offset-4">Add it under Our station</Link> },
+    { done: Boolean(site.email), text: 'An email address. The apps send a code to it', how: <Link to="/station" className="font-semibold underline underline-offset-4">Add it under Our station</Link> },
     { done: real.length > left, text: 'At least one real episode', how: <Link to="/episodes/new" className="font-semibold underline underline-offset-4">Add one</Link> },
   ]
   const ready = steps?.every((s) => s.done)
@@ -50,15 +50,15 @@ export function Podcast({ site }: { site: Partial<Row> }) {
       </section>
 
       <section className="rounded-3xl border border-line p-5 sm:p-7">
-        <h2 className="text-2xl">2. Give our address to the apps</h2>
-        <p className="mt-1 text-slate">You do this once for each app. After that, every new episode shows up there by itself. Wait until you are on your final website address: the apps remember it.</p>
+        <h2 className="text-2xl">2. Give this link to the apps</h2>
+        <p className="mt-1 text-slate">You do this one time for each app. After that, new episodes show up there by themselves. If your website is getting a new address, wait for that first.</p>
         <p className="mt-3 rounded-xl bg-tint p-3 font-semibold wrap-anywhere select-all">{feed}</p>
         <div className="mt-3 flex flex-wrap gap-2">
           <button type="button" onClick={() => copy(feed)} className="pill bg-amber text-ink"><Copy size={18} aria-hidden /> Copy it</button>
-          <a href={feed} target="_blank" rel="noreferrer" className="pill border border-slate hover:bg-tint">See the feed</a>
+          <a href={feed} target="_blank" rel="noreferrer" className="pill border border-slate hover:bg-tint">Look at it</a>
           <a href="https://www.castfeedvalidator.com/" target="_blank" rel="noreferrer" className="pill border border-slate hover:bg-tint">Test it <ExternalLink size={16} aria-hidden /></a>
         </div>
-        {ready === false && <p className="mt-3 font-semibold">The apps will say no until everything in step 1 is done.</p>}
+        {ready === false && <p className="mt-3 font-semibold">Finish step 1 first, or the apps will say no.</p>}
         <ul className="mt-5 grid gap-2 sm:grid-cols-2">
           {doors.map(([brand, door]) => (
             <li key={brand}>
@@ -74,12 +74,12 @@ export function Podcast({ site }: { site: Partial<Row> }) {
 
       {data && (
         <details className="rounded-3xl border border-line">
-          <summary className="cursor-pointer rounded-3xl p-5 text-lg font-bold hover:bg-tint sm:px-7">{real.length - left} of {real.length} episodes are in the feed</summary>
+          <summary className="cursor-pointer rounded-3xl p-5 text-lg font-bold hover:bg-tint sm:px-7">{real.length - left} of {real.length} episodes go to the apps</summary>
           <ul className="divide-y divide-line px-5 pb-4 sm:px-7">
-            {real.length === 0 && <li className="pb-2 text-slate">The samples never go in.</li>}
+            {real.length === 0 && <li className="pb-2 text-slate">The example episodes never go to the apps.</li>}
             {real.map((e) => {
               const why = missing(e, data.off)
-              return <li key={e.id}><Link to={`/episodes/${e.id}`} className="flex min-h-14 items-center gap-3 py-2"><span className="min-w-0 flex-1"><span className="block font-semibold wrap-anywhere">{e.title}</span><span className="text-slate">{why ?? 'In the feed'}</span></span>{!why && <Check size={20} aria-hidden className="text-[#16a34a]" />}</Link></li>
+              return <li key={e.id}><Link to={`/episodes/${e.id}`} className="flex min-h-14 items-center gap-3 py-2"><span className="min-w-0 flex-1"><span className="block font-semibold wrap-anywhere">{e.title}</span><span className="text-slate">{why ?? 'Goes to the apps'}</span></span>{!why && <Check size={20} aria-hidden className="text-[#16a34a]" />}</Link></li>
             })}
           </ul>
         </details>

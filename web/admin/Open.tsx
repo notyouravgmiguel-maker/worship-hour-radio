@@ -1,7 +1,7 @@
 import { Copy, DoorOpen } from 'lucide-react'
 import { asset } from '../src/lib'
 import { rowsOf, save } from './api'
-import { ask, say } from './ask'
+import { ask, say, sorry } from './ask'
 import { copy } from './Podcast'
 import { useOverview } from './Shell'
 
@@ -22,7 +22,7 @@ export function OpenSite() {
       await save('words', row.id, { value: open ? 'on' : 'off' })
       say(open ? 'Your website is open!' : 'Only the waitlist shows now')
     } catch (problem) {
-      say((problem as Error).message)
+      sorry((problem as Error).message)
     }
     refresh()
   }

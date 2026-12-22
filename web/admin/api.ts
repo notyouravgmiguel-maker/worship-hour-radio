@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { asset } from '../src/lib'
-import { say } from './ask'
+import { sorry } from './ask'
 
 /** A row of any list in api/admin.php. Which fields it has is in sections.ts */
 export type Row = { id: number } & Record<string, any>
@@ -113,7 +113,7 @@ export async function upload(file: Blob, name: string, onProgress: (part: number
       if (!last.url) continue
       if (!last.copy) return last.url
       const copying = call<{ url: string; copied: boolean }>('upload.php', { copy: key }).catch(() => ({ url: last.url!, copied: false })).then((copy) => {
-        if (!copy.copied) say('Uploaded, but the extra copy in your storage did not work')
+        if (!copy.copied) sorry('Uploaded, but the extra copy in your storage did not work')
         return copy.url
       })
       return last.copy === 'first' ? await copying : last.url

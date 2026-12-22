@@ -76,7 +76,7 @@ export function Alerts({ overview: o }: { overview?: Overview }) {
   const [phone, setPhone] = useState(() => notified('team'))
   const fresh = o?.recent.filter((r) => r.at > seen).length ?? 0
   const wrong = o ? [
-    o.email_ready && !o.timer_ready && 'Emails are waiting: the email timer is not running.',
+    o.email_ready && !o.timer_ready && 'Emails do not send by themselves yet.',
     o.emails_lost + (o.email_error ? o.emails_waiting : 0) > 0 && 'Some emails are not going out.',
   ].filter((w) => w !== false) : []
   const count = fresh + wrong.length
@@ -103,7 +103,7 @@ export function Alerts({ overview: o }: { overview?: Overview }) {
         {count > 0 && <span aria-hidden className="absolute -top-0.5 -right-0.5 grid h-6 min-w-6 place-items-center rounded-full bg-[#dc2626] px-1.5 text-sm font-bold text-white">{count > 19 ? '20+' : count}</span>}
       </button>
       <Sheet title="What is new" open={open} close={close}>
-        {canNotify() && <div className="mt-3"><Switch label="Notify me on this device" hint="When someone writes or answers about an event." on={phone} change={changePhone} /></div>}
+        {canNotify() && <div className="mt-3"><Switch label="Notify me on this device" hint="When someone writes to you, or answers about an event." on={phone} change={changePhone} /></div>}
         <p role="alert" className="mt-2 font-semibold empty:hidden">{trouble}</p>
         <ul className="mt-2 divide-y divide-line">
           {wrong.map((text) => <li key={text}><Link to="/email" className="flex min-h-14 items-center gap-3 py-3 text-lg font-semibold"><TriangleAlert size={22} aria-hidden className="shrink-0 text-[#b45309]" /> {text}</Link></li>)}
@@ -167,7 +167,7 @@ export function Find() {
       <button type="button" onClick={() => setOpen(true)} aria-label="Search everything" className={round}><Search size={22} aria-hidden /></button>
       <Sheet title="Search" open={open} close={() => setOpen(false)}>
         <input type="search" value={text} onChange={(e) => setText(e.target.value)} aria-label="Search everything" placeholder="A name, a word, an email…" className="field" />
-        <p role="status" className="mt-3 text-slate">{words.length === 0 ? 'Episodes, events, people, messages, and every word on the site.' : !all ? 'Looking…' : hits.length === 0 ? 'Nothing has those words.' : hits.length === 1 ? '1 found' : `${hits.length} found`}</p>
+        <p role="status" className="mt-3 text-slate">{words.length === 0 ? 'Episodes, events, people, messages, and every word on the site.' : !all ? 'Looking…' : hits.length === 0 ? 'Nothing found. Try another word.' : hits.length === 1 ? '1 found' : `${hits.length} found`}</p>
         <ul className="mt-1 divide-y divide-line">
           {hits.slice(0, 30).map((h, i) => (
             <li key={i}><Link to={h.to} onClick={() => setOpen(false)} className="flex min-h-14 items-center gap-3 py-2"><Badge of={h.of} /><span className="min-w-0 flex-1"><span className="block truncate text-lg font-semibold">{h.title}</span><span className="block truncate text-slate">{h.of.name}{h.more && ` • ${h.more}`}</span></span></Link></li>

@@ -71,7 +71,7 @@ export function Login({ invite, onDone }: { invite?: string; onDone: (email: str
           </div>
           <p role="alert" className="mt-4 rounded-xl border-2 border-fg p-3 font-semibold empty:hidden">{error}</p>
           <button type="submit" aria-disabled={busy} className="pill mt-6 min-h-14 w-full bg-amber text-lg text-ink hover:bg-fg hover:text-page aria-disabled:opacity-60">
-            {busy ? 'One moment…' : first ? 'Save and come in' : 'Come in'}
+            {busy ? 'One moment…' : first ? 'Save and sign in' : 'Sign in'}
           </button>
           <button
             type="button"

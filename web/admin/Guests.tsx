@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useParams } from 'react-router'
 import { asset } from '../src/lib'
 import { call, niceDate, rowsOf, save, useLoad, type Row } from './api'
-import { ask, say } from './ask'
+import { ask, say, sorry } from './ask'
 import { Back } from './Edit'
 import { Reply } from './Messages'
 import { copy } from './Podcast'
@@ -33,7 +33,7 @@ export function Guests() {
       setData({ event, guests: next })
       say(note)
     } catch (problem) {
-      say((problem as Error).message)
+      sorry((problem as Error).message)
     }
   }
   async function remove(guest: Row) {
@@ -65,7 +65,7 @@ export function Guests() {
             <li key={g.id} className="rounded-3xl bg-tint p-5">
               <h2 className="text-xl leading-tight wrap-anywhere">{g.name}{g.coming && g.people > 1 ? ` and ${g.people - 1} more` : ''}</h2>
               <p className="wrap-anywhere text-slate">{[g.email, g.phone].filter(Boolean).join(' • ')}</p>
-              <div className="mt-3 flex flex-wrap gap-2">
+              <div className="mt-3 flex flex-wrap gap-2 [&>*]:px-4 max-sm:[&>*]:grow max-sm:[&>*]:basis-2/5">
                 <Reply contact={`${g.phone} , ${g.email}`} />
                 <button type="button" onClick={() => change(g, { coming: !g.coming }, 'Changed', guests.map((x) => (x === g ? { ...g, coming: g.coming ? 0 : 1 } : x)))} className="pill border border-slate hover:bg-line/50">
                   {g.coming ? <><X size={18} aria-hidden /> Not coming</> : <><Check size={18} aria-hidden /> Is coming</>}

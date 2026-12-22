@@ -29,13 +29,13 @@ export function useKeepSafe(dirty: boolean) {
 /** The big button that stays in sight, with what went wrong above it */
 export function SaveBar({ error, busy, uploading, dirty, text = ['Save', 'Saving…'], children }: { text?: [string, string]; error: string; busy: boolean; uploading?: boolean; dirty?: boolean; children?: ReactNode }) {
   return (
-    <div className="sticky bottom-(--bottom) z-20 -mx-4 mt-8 border-t border-line bg-page px-4 py-3 max-md:mb-2 sm:-mx-8 sm:px-8 md:bottom-0">
+    <div data-save className="frosted sticky bottom-0 z-20 -mx-4 mt-8 border-t border-line bg-page/85 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:-mx-8 sm:px-8">
       <p role="alert" className="mb-3 rounded-xl border-2 border-fg bg-card p-3 text-lg font-semibold empty:hidden">{error}</p>
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" aria-disabled={busy || uploading} className="pill min-h-14 flex-1 bg-amber px-10 text-xl text-ink hover:bg-fg hover:text-page aria-disabled:opacity-60 sm:flex-none">
+        <button type="submit" aria-disabled={busy || uploading} className="pill min-h-14 flex-1 bg-amber px-10 text-xl text-ink hover:bg-fg hover:text-page aria-disabled:opacity-60 sm:min-w-48 sm:flex-none">
           {uploading ? 'Wait, still sending the file…' : busy ? text[1] : text[0]}
         </button>
-        {dirty && !busy && !uploading && <p role="status" className="font-semibold">Not saved yet</p>}
+        {dirty && !busy && !uploading && <p role="status" className="font-semibold max-sm:sr-only">Not saved yet</p>}
         {children}
       </div>
     </div>
@@ -141,7 +141,7 @@ export function Edit({ of, only }: { of: Section; only?: number }) {
     <>
       <Back of={of} only={only} title={id === undefined ? `New ${of.one}` : of.title!(before as Row)} />
       {of.path === 'podcast' && <Podcast site={before} />}
-      <form ref={form} onSubmit={submit} className="mt-8">
+      <form ref={form} onSubmit={submit} onInvalidCapture={(e) => (e.target as HTMLElement).closest('details')?.setAttribute('open', '')} className="mt-8">
         <div className="grid gap-8">
           {of.fields!.map((field) => <FieldRow key={field.name} field={field} {...shared} />)}
         </div>
@@ -151,10 +151,10 @@ export function Edit({ of, only }: { of: Section; only?: number }) {
             <div className="grid gap-8 p-5 pt-3">{of.more.map((field) => <FieldRow key={field.name} field={field} {...shared} />)}</div>
           </details>
         )}
+        {id !== undefined && !of.fixed && <button type="button" onClick={remove} className="pill mt-8 border border-slate hover:bg-tint"><Trash2 size={18} aria-hidden /> Delete this {of.one}</button>}
         <SaveBar error={error} busy={busy} uploading={uploads > 0} dirty={Object.keys(changes).length > 0}>
           {published ? <a href={asset(`episodes/${before.slug}/`)} target="_blank" rel="noreferrer" className="pill border border-slate hover:bg-tint">See it</a> : null}
           {of.list === 'events' && before.signup ? <Link to={`/events/${id}/guests`} className="pill border border-slate hover:bg-tint">Who is coming ({before.coming})</Link> : null}
-          {id !== undefined && !of.fixed && <button type="button" onClick={remove} className="pill border border-slate hover:bg-tint"><Trash2 size={18} aria-hidden /> Delete</button>}
         </SaveBar>
       </form>
     </>
@@ -165,8 +165,8 @@ export function Back({ of, only, title }: { of: Section; only?: number; title?: 
   if (only) return <Top of={of} />
   return (
     <>
-      <Link to={`/${of.path}`} className="inline-flex min-h-11 items-center gap-2 font-semibold text-slate"><ArrowLeft size={20} aria-hidden /> {of.name}</Link>
-      {title && <div className="mt-2 flex items-center gap-4"><Badge of={of} big /><h1 className="min-w-0 text-3xl leading-tight wrap-anywhere sm:text-4xl">{title}</h1></div>}
+      <Link to={`/${of.path}`} className="inline-flex min-h-11 items-center gap-2 font-semibold text-slate max-md:hidden"><ArrowLeft size={20} aria-hidden /> {of.name}</Link>
+      {title && <div className="flex items-center gap-4 md:mt-2"><Badge of={of} big /><h1 className="min-w-0 text-2xl leading-tight wrap-anywhere sm:text-4xl">{title}</h1></div>}
     </>
   )
 }

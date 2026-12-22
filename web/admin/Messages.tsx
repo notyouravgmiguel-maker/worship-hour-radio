@@ -3,10 +3,10 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { BrandLogo } from '../src/components/BrandLogo'
 import { niceDate, rowsOf, save, useLoad, type Row } from './api'
-import { ask, say } from './ask'
+import { ask, say, sorry } from './ask'
 import { phoneDigits } from './fields'
 import { section } from './sections'
-import { Badge, Top, Waiting } from './Shell'
+import { Badge, Top, useOverview, Waiting } from './Shell'
 
 const kinds: Record<string, { name: string; Icon: typeof Mic; color: string }> = {
   testimony: { name: 'Testimony', Icon: PenLine, color: '#15803d' },
@@ -29,6 +29,7 @@ export function Reply({ contact }: { contact: string }) {
 
 export function Messages() {
   const { data: rows, setData, error, reload } = useLoad(() => rowsOf('messages'))
+  const { refresh } = useOverview()
   const [old, setOld] = useState(false)
   const shown = rows?.filter((m) => Boolean(m.handled) === old)
 
@@ -37,8 +38,9 @@ export function Messages() {
       await save('messages', message.id, body)
       setData(next)
       say(note)
+      refresh() // the number in the menu
     } catch (problem) {
-      say((problem as Error).message)
+      sorry((problem as Error).message)
     }
   }
   const tick = (m: Row) => change(m, { handled: !m.handled }, m.handled ? 'Moved back' : 'Done', rows!.map((r) => (r === m ? { ...m, handled: m.handled ? 0 : 1 } : r)))
@@ -82,9 +84,9 @@ export function Messages() {
                 {m.contact && <p className="mt-3 wrap-anywhere">How to reach them: <strong>{m.contact}</strong></p>}
                 {m.form !== 'journey' && <p className="mt-3 font-semibold">{m.on_air ? 'Yes, you may say this on air.' : 'Private. Do not say this on air.'}</p>}
                 {m.form === 'testimony' && <p className="font-semibold">{m.on_site ? 'Yes, you may put this on the website.' : 'Do not put this on the website.'}</p>}
-                <div className="mt-4 flex flex-wrap gap-2">
-                  <button type="button" onClick={() => tick(m)} className={`pill ${m.handled ? 'border border-slate hover:bg-line/50' : 'bg-amber text-ink'}`}>{m.handled ? <><Undo2 size={18} aria-hidden /> Move back</> : <><Check size={20} aria-hidden /> Done</>}</button>
-                  {m.on_site && <Link to="/testimonies/new" state={{ name: m.name, text: m.message, agreed: 1 }} className="pill border border-slate hover:bg-line/50"><Quote size={18} aria-hidden /> Put on the website</Link>}
+                <div className="mt-4 flex flex-wrap gap-2 [&>*]:px-4 max-sm:[&>*]:grow max-sm:[&>*]:basis-2/5">
+                  <button type="button" onClick={() => tick(m)} className={`pill max-sm:basis-full! ${m.handled ? 'border border-slate hover:bg-line/50' : 'bg-amber text-ink'}`}>{m.handled ? <><Undo2 size={18} aria-hidden /> Move back</> : <><Check size={20} aria-hidden /> Done</>}</button>
+                  {m.on_site && <Link to="/testimonies/new" state={{ name: m.name, text: m.message, agreed: 1 }} className="pill max-sm:basis-full! border border-slate hover:bg-line/50"><Quote size={18} aria-hidden /> Put on the website</Link>}
                   <Reply contact={m.contact} />
                   <button type="button" onClick={() => remove(m)} className="pill border border-slate hover:bg-line/50"><Trash2 size={18} aria-hidden /> Delete</button>
                 </div>
