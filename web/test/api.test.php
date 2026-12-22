@@ -99,6 +99,8 @@ try {
     }
     file_put_contents($config, "user = \"nobody_here\"\npassword = \"wrong\"\n" . $lines);
     same(['error' => 'The database user or password in worship-hour.env is not right.'], call('api/content.php')[1], 'wrong password');
+    exec('"' . PHP_BINARY . '" -n -r ' . escapeshellarg('require $argv[1]; echo trouble(new Exception());') . ' ' . escapeshellarg(dirname(__DIR__) . '/public/api/db.php'), $said);
+    same(true, strpos(implode('', $said), 'pdo_mysql') !== false, 'PHP without its database part');
     file_put_contents($config, "this is ( not right\n");
     same(['error' => 'There is a mistake in the file worship-hour.env.'], call('api/content.php')[1], 'a file with a mistake');
     file_put_contents($config, $lines);
