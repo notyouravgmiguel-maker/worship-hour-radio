@@ -44,7 +44,7 @@ self.addEventListener('fetch', (event) => {
   const path = request.url.slice(HOME.length).split(/[?#]/)[0]
 
   if (request.mode === 'navigate') {
-    if (path.startsWith('api/')) return
+    if (path.startsWith('api/') || path.startsWith('admin/')) return
     event.respondWith(
       fetch(request).then(
         (answer) => {

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Admin | Worship Hour Radio</title>
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="same-origin" />
+    <meta name="theme-color" content="#0c1424" />
+    <script>
+      // Runs before the page is drawn, so dark mode never flashes white first
+      let theme
+      try { theme = localStorage.getItem('theme') } catch {}
+      document.documentElement.dataset.theme = theme ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+      if (document.documentElement.dataset.theme === 'dark') document.querySelector('meta[name=theme-color]').content = '#1d232d'
+    </script>
+    <link rel="icon" type="image/svg+xml" href="/wrship/favicon.svg" />
+    <link rel="apple-touch-icon" href="/wrship/apple-touch-icon.png" />
+    <script type="module" crossorigin src="/wrship/assets/index-P-W5q3HR.js"></script>
+    <link rel="modulepreload" crossorigin href="/wrship/assets/x-CjMaiXly.js">
+    <link rel="modulepreload" crossorigin href="/wrship/assets/src-DpG_74Xd.js">
+    <link rel="modulepreload" crossorigin href="/wrship/assets/ask-CFAM66b8.js">
+    <link rel="stylesheet" crossorigin href="/wrship/assets/src-BDhD9Mfr.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>

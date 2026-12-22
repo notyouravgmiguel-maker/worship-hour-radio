@@ -128,10 +128,22 @@ function cover_url(string $cover): string
     return full_url(strpos($cover, '/') === false ? "covers/$cover.jpg" : $cover);
 }
 
+/** 2027-01-05 -> Tuesday 5 January 2027 */
+function day_in_words(string $day): string
+{
+    return (new DateTime($day))->format('l j F Y');
+}
+
 function paragraphs(?string $text): array
 {
     $text = trim($text ?? '');
     return $text === '' ? [] : preg_split('/\s*\R\s*\R\s*/u', $text);
+}
+
+/** Before that, visitors only see the waitlist */
+function site_is_open(): bool
+{
+    return run("SELECT value FROM words WHERE name = 'site.open'")->fetchColumn() !== 'off';
 }
 
 /** Which episodes are out. Use with: episodes e JOIN programmes p ON p.id = e.programme_id */
