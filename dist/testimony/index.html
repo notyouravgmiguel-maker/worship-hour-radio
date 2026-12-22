@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Share your testimony | Worship Hour Radio</title>
+    <meta name="description" content="Tell us what God has done for you." />
+    <meta name="theme-color" content="#0c1424" />
+    <script>
+      // Runs before the page is drawn, so dark mode never flashes white first
+      let theme
+      try { theme = localStorage.getItem('theme') } catch {}
+      document.documentElement.dataset.theme = theme ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+    </script>
+    <link rel="icon" type="image/svg+xml" href="/wrship/favicon.svg" />
+    <link rel="apple-touch-icon" href="/wrship/apple-touch-icon.png" />
+    <link rel="manifest" href="/wrship/manifest.webmanifest" />
+    <script type="module" crossorigin src="/wrship/assets/index-BF5hYQQQ.js"></script>
+    <link rel="stylesheet" crossorigin href="/wrship/assets/index-BWZcUgdJ.css">
+    <meta property="og:site_name" content="Worship Hour Radio" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Share your testimony | Worship Hour Radio" />
+    <meta property="og:description" content="Tell us what God has done for you." />
+    <meta property="og:url" content="https://099labs.name.ng/wrship/testimony/" />
+    <meta property="og:image" content="https://099labs.name.ng/wrship/share.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>
