@@ -10,6 +10,7 @@ web/dist/
 api/vendor/
 
 # IDE & OS
+.claude/
 .qodo/
 .vscode/
 .DS_Store
