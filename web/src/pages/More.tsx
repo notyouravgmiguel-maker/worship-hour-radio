@@ -2,6 +2,7 @@ import { Bell, ChevronRight, CirclePlay, Download, HandHeart, Info, Mail, Mic, M
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { BrandLogo, brandName } from '../components/BrandLogo'
+import { BuiltBy } from '../components/BuiltBy'
 import { Logo } from '../components/Logo'
 import { NotifyButton } from '../components/NotifyButton'
 import { useTheme } from '../components/ThemeToggle'
@@ -88,6 +89,7 @@ export function More() {
       <div className="mt-10 px-4 text-slate">
         <Logo file="logo" label="Worship Hour Radio" className="h-auto w-37 rounded-lg bg-ink p-2.5" />
         <p className="mt-3">© {new Date().getFullYear()} Worship Hour Radio, Ondo State, Nigeria</p>
+        <BuiltBy className="mt-3 text-fg" />
       </div>
     </div>
   )

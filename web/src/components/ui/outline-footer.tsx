@@ -1,5 +1,6 @@
 import { motion, type Variants } from 'framer-motion'
 import { Link } from 'react-router'
+import { BuiltBy } from '@/components/BuiltBy'
 import { Logo } from '@/components/Logo'
 import { linked, words } from '@/content'
 
@@ -28,6 +29,7 @@ export function OutlineFooter() {
           <Logo file="logo-full" label="Worship Hour Radio, radio to speak life to the world" className="h-24 w-auto" />
           <p className="mt-6 text-white/70">© {new Date().getFullYear()} Worship Hour Radio</p>
           <p className="mt-1 text-white/70">Ondo State, Nigeria</p>
+          <BuiltBy className="mt-4 text-white" />
         </motion.div>
         <nav aria-label="Footer" className="grid grid-cols-2 gap-x-10 gap-y-10 sm:grid-cols-3 lg:gap-x-16">
           {columns.map(({ heading, links }) => (
