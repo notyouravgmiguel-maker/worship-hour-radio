@@ -1,13 +1,14 @@
-import { Check, Copy, ExternalLink, TriangleAlert } from 'lucide-react'
+import { Check, Copy, Download, ExternalLink, TriangleAlert } from 'lucide-react'
 import { Link } from 'react-router'
 import { BrandLogo, brandName, type Brand } from '../src/components/BrandLogo'
 import { asset } from '../src/lib'
 import { useEffect } from 'react'
 import { niceDate, rowsOf, save, stationNow, useLoad, type Row } from './api'
 import { say, sorry } from './ask'
+import { pictureUrl } from './fields'
 import { useOverview } from './Shell'
 
-export const copy = (text: string) => navigator.clipboard.writeText(text).then(() => say('Copied'), () => sorry('Hold the text to copy it'))
+export const copy = (text: string, note = 'Copied') => navigator.clipboard.writeText(text).then(() => say(note), () => sorry('Hold the text to copy it'))
 
 const doors: [Brand, string][] = [
   ['spotify', 'https://creators.spotify.com/'],
@@ -46,8 +47,8 @@ export function Podcast({ site, found }: { site: Partial<Row>; found: (site: Row
       .catch(() => {}) // it is asked again next time
   }, [])
   const steps = data && [
-    { done: Boolean(site.podcast_cover), text: 'A podcast picture', how: 'Add it below.' },
-    { done: Boolean(site.email), text: 'An email address. The apps send a code to it', how: <Link to="/station" className="font-semibold underline underline-offset-4">Add it under Our station</Link> },
+    { done: true, text: 'A podcast picture' },
+    { done: Boolean(site.email), text: 'An email address. The apps send a code to it', how: 'Write it below, in step 3, and press Save.' },
     { done: real.length > left, text: 'At least one real episode', how: <Link to="/episodes/new" className="font-semibold underline underline-offset-4">Add one</Link> },
   ]
   const ready = steps?.every((s) => s.done)
@@ -55,37 +56,41 @@ export function Podcast({ site, found }: { site: Partial<Row>; found: (site: Row
     <div className="mt-8 grid gap-6">
       <section className="rounded-3xl bg-tint p-5 sm:p-7">
         <h2 className="text-2xl">1. Is it ready?</h2>
-        <ul className="mt-3 grid gap-3">
-          {steps?.map((s) => (
-            <li key={s.text} className="flex gap-3 text-lg">
-              <span className={`grid size-8 shrink-0 place-items-center rounded-full text-white ${s.done ? 'bg-[#15803d]' : 'bg-[#b45309]'}`}>{s.done ? <Check size={18} strokeWidth={3} aria-hidden /> : <TriangleAlert size={17} aria-hidden />}<span className="sr-only">{s.done ? 'Done' : 'Missing'}</span></span>
-              <span><span className="font-semibold">{s.text}</span>{!s.done && <span className="block text-base text-slate">{s.how}</span>}</span>
-            </li>
-          ))}
-        </ul>
+        <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-4">
+          <img src={site.podcast_cover ? pictureUrl(site.podcast_cover) : asset('podcast.jpg')} alt="Your podcast picture" width={160} height={160} className="size-28 rounded-2xl bg-line object-cover sm:size-40" />
+          <ul className="grid min-w-0 flex-1 basis-64 gap-3">
+            {steps?.map((s) => (
+              <li key={s.text} className="flex gap-3 text-lg">
+                <span className={`grid size-8 shrink-0 place-items-center rounded-full text-white ${s.done ? 'bg-[#15803d]' : 'bg-[#b45309]'}`}>{s.done ? <Check size={18} strokeWidth={3} aria-hidden /> : <TriangleAlert size={17} aria-hidden />}<span className="sr-only">{s.done ? 'Done' : 'Missing'}</span></span>
+                <span><span className="font-semibold">{s.text}</span>{!s.done && 'how' in s && <span className="block text-base text-slate">{s.how}</span>}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
       </section>
 
       <section className="rounded-3xl border border-line p-5 sm:p-7">
-        <h2 className="text-2xl">2. Give this link to the apps</h2>
-        <p className="mt-1 text-slate">You do this one time for each app. After that, new episodes show up there by themselves. If your website is getting a new address, wait for that first.</p>
-        <p className="mt-3 rounded-xl bg-tint p-3 font-semibold wrap-anywhere select-all">{feed}</p>
-        <div className="mt-3 flex flex-wrap gap-2">
-          <button type="button" onClick={() => copy(feed)} className="pill bg-amber text-ink"><Copy size={18} aria-hidden /> Copy it</button>
-          <a href={feed} target="_blank" rel="noreferrer" className="pill border border-slate hover:bg-tint">Look at it</a>
-          <a href="https://www.castfeedvalidator.com/" target="_blank" rel="noreferrer" className="pill border border-slate hover:bg-tint">Test it <ExternalLink size={16} aria-hidden /></a>
-        </div>
+        <h2 className="text-2xl">2. Press an app</h2>
+        <p className="mt-1 text-slate">We copy your link and open the app’s page. Sign in there, say you already have a podcast, and paste the link. Do this one time for each app: new episodes then go there by themselves. If your website is getting a new address, wait for that first.</p>
         {ready === false && <p className="mt-3 font-semibold">Finish step 1 first, or the apps will say no.</p>}
-        <ul className="mt-5 grid gap-2 sm:grid-cols-2">
+        <ul className="mt-4 grid gap-2 sm:grid-cols-2">
           {doors.map(([brand, door]) => (
             <li key={brand}>
-              <a href={door} target="_blank" rel="noreferrer" className="flex min-h-16 items-center gap-3 rounded-2xl bg-tint px-4 transition-colors hover:bg-line/50">
+              <a href={site[brand] || door} target="_blank" rel="noreferrer" onClick={() => site[brand] || copy(feed, 'Link copied. Paste it there')} className="flex min-h-16 items-center gap-3 rounded-2xl bg-tint px-4 py-3 transition-colors hover:bg-line/50">
                 <BrandLogo brand={brand} className="size-7 shrink-0" />
-                <span className="flex-1"><span className="block text-lg leading-tight font-bold">{brandName(brand)}</span><span className="text-slate">{site[brand] ? 'Connected, with a button on the site' : overview?.feed_readers[brand] ? `Reads your episodes, last on ${niceDate(overview.feed_readers[brand])}. Paste your show’s link below` : 'Send it to them'}</span></span>
+                <span className="flex-1"><span className="block text-lg leading-tight font-bold">{brandName(brand)}</span><span className="text-slate">{site[brand] ? 'Connected, with a button on the site' : overview?.feed_readers[brand] ? `Reads your episodes, last on ${niceDate(overview.feed_readers[brand])}. Paste your show’s link below` : 'Copy the link and open'}</span></span>
                 {site[brand] ? <Check size={22} aria-hidden className="text-[#16a34a]" /> : <ExternalLink size={18} aria-hidden className="text-slate" />}
               </a>
             </li>
           ))}
         </ul>
+        <p className="mt-5 font-semibold">Your link</p>
+        <p className="mt-1 rounded-xl bg-tint p-3 font-semibold wrap-anywhere select-all">{feed}</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button type="button" onClick={() => copy(feed)} className="pill bg-amber text-ink"><Copy size={18} aria-hidden /> Copy it</button>
+          <a href={feed} target="_blank" rel="noreferrer" className="pill border border-slate hover:bg-tint">Look at it</a>
+          <a href="https://www.castfeedvalidator.com/" target="_blank" rel="noreferrer" className="pill border border-slate hover:bg-tint">Test it <ExternalLink size={16} aria-hidden /></a>
+        </div>
       </section>
 
       {data && (
@@ -100,6 +105,15 @@ export function Podcast({ site, found }: { site: Partial<Row>; found: (site: Row
           </ul>
         </details>
       )}
+      <section className="rounded-3xl border border-line p-5 sm:p-7">
+        <h2 className="text-xl">Pictures for your pages</h2>
+        <p className="mt-1 text-slate">The wide one is for the top of your YouTube or Facebook page.</p>
+        <img src={asset('podcast-banner.jpg')} alt="Yellow banner: Worship Hour Radio, with a megaphone" width={2560} height={1440} loading="lazy" className="mt-4 h-auto w-full rounded-2xl bg-line" />
+        <div className="mt-3 flex flex-wrap gap-2">
+          <a href={asset('podcast-banner.jpg')} download="worship-hour-banner.jpg" className="pill border border-slate hover:bg-tint"><Download size={18} aria-hidden /> Save the wide one</a>
+          <a href={asset('podcast.jpg')} download="worship-hour-podcast.jpg" className="pill border border-slate hover:bg-tint"><Download size={18} aria-hidden /> Save the square one</a>
+        </div>
+      </section>
       <h2 className="mt-2 text-2xl">3. What the apps show</h2>
     </div>
   )

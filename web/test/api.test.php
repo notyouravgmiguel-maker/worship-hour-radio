@@ -576,6 +576,10 @@ try {
     same([401, 400, 201], [call('api/admin.php?list=tracks')[0], $save('tracks', ['licence' => ''] + $track)[0], $save('tracks', $track)[0]], 'music needs its licence');
     same([1, null], [count($read('tracks')['rows']), call('api/content.php')[1]['tracks'] ?? null], 'and is not on the site');
     same(true, strpos(call('api/rss.php')[1], '<title>Worship Hour Radio</title>') !== false, 'the podcast has a name');
+    $picture = fn() => (string) simplexml_load_string(call('api/rss.php')[1])->channel->children('itunes', true)->image->attributes()['href'];
+    same('https://m.example.com/p.jpg', $picture(), 'the picture you chose');
+    $save('site&id=1', ['podcast_cover' => '']);
+    same([1, true], [preg_match('~/podcast\.jpg$~', $picture()), is_file(dirname(__DIR__) . '/public/podcast.jpg')], 'or our own');
     $save('site&id=1', ['podcast_name' => 'Ìjọsìn & more', 'podcast_about' => 'About <us>']);
     $feed = simplexml_load_string(call('api/rss.php')[1]);
     same(['Ìjọsìn & more', 'About <us>'], [(string) $feed->channel->title, (string) $feed->channel->description], 'or the one you give it');

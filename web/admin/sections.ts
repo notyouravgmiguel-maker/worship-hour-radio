@@ -148,7 +148,8 @@ export const sections: Section[] = [
     path: 'podcast', list: 'site', name: 'Podcast', one: 'podcast', hint: 'Put your episodes on Spotify and Apple', Icon: Podcast, color: '#6d28d9', group: 'The station', fixed: true,
     title: () => 'Podcast',
     fields: [
-      { name: 'podcast_cover', label: 'Podcast picture', hint: 'A big square one: at least 1400 pixels wide and tall.', kind: 'photo', square: true, least: 1400 },
+      { name: 'email', label: 'Email for the apps', hint: 'They send a code to it. Everyone can see it, also on the site.', kind: 'email', max: 254 },
+      { name: 'podcast_cover', label: 'Another podcast picture', hint: 'You have one already. To change it, choose a big square one: at least 1400 pixels wide and tall.', kind: 'photo', square: true, least: 1400 },
       { name: 'podcast_name', label: 'What is the show called?', hint: 'If you leave it empty, it says Worship Hour Radio.', kind: 'text', max: 100 },
       { name: 'podcast_about', label: 'What is it about?', hint: 'If you leave it empty, we use a short sentence about the station.', kind: 'long', max: 4000 },
       { name: 'spotify', label: 'Our show on Spotify', hint: 'When an app has added your show, paste its link here. A button to it then shows on the site.', kind: 'link', max: 500 },

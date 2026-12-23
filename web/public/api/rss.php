@@ -58,9 +58,7 @@ guarded(function () {
     $write('itunes:author', 'Worship Hour Radio');
     $write('itunes:explicit', 'false');
     $write('itunes:type', 'episodic');
-    if ($site['podcast_cover'] !== '') {
-        $tag('itunes:image', ['href' => full_url($site['podcast_cover'])]);
-    }
+    $tag('itunes:image', ['href' => full_url($site['podcast_cover'] ?: 'podcast.jpg')]);
     $xml->startElement('itunes:category');
     $xml->writeAttribute('text', 'Religion & Spirituality');
     $tag('itunes:category', ['text' => 'Christianity']);

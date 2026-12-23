@@ -18,7 +18,6 @@ export function Today() {
   const steps = o && site ? [
     { done: Boolean(site.whatsapp || site.email), text: 'Add your phone number or email', to: '/station' },
     { done: site.people?.length > 0, text: 'Say who people will hear', to: '/station' },
-    { done: Boolean(site.podcast_cover), text: 'Add your podcast picture', to: '/podcast' },
     { done: o.uploads_ready, text: 'Set up a place to keep your recordings', to: `${guide}#uploads` },
     { done: o.email_ready, text: 'Set up email, so the site can write to people', to: '/email' },
     { done: o.samples === 0, text: 'Change the example episodes for your own', to: '/episodes' },

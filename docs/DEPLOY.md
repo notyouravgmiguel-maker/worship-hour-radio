@@ -143,7 +143,7 @@ The website is open from the start. The waitlist is its own page beside it: `htt
 The address is `https://yourdomain.com/api/rss.php`. Before you give it to Spotify, Apple Podcasts and Amazon Music:
 
 - Move to your final domain first. The directories remember the address.
-- Fill in the public email and the podcast cover (square JPG or PNG, 1400 to 3000 pixels wide).
+- Fill in the public email. The podcast has a picture already (`web/public/podcast.jpg`); you can choose another on the same page.
 
 The admin's **Podcast** page checks this for you, has the address to copy and the sign-up page of each app, and says why an episode is not in the feed. It also shows by itself when Spotify, Apple or Amazon reads the feed, and fills in the Apple link. Paste the links of the other apps there: that puts their buttons on the site.
 - Have at least one real episode out. The samples never go into the feed.
