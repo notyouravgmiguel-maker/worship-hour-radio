@@ -98,6 +98,7 @@ CREATE TABLE comments (
   text       VARCHAR(1000) NOT NULL,
   created_at DATETIME      NOT NULL,
   approved   TINYINT(1)    NOT NULL DEFAULT 0 COMMENT 'Shows on the site only after the team says yes',
+  reply      VARCHAR(1000) NOT NULL DEFAULT '' COMMENT 'What the station answers, shown under it',
   CONSTRAINT comment_episode FOREIGN KEY (episode_id) REFERENCES episodes (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

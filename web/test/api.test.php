@@ -120,7 +120,7 @@ try {
     same([200, 3, 0, 4], [$status, count($c['episodes']), count($c['testimonies']), count($c['platforms'])], 'starting content');
     same(['The Journey', 'Testimony Time', 'Prayer Time', 'Bible Reading', 'Talk Shows', 'Gospel Music', 'Moral Stories'], array_column($c['programmes'], 'name'), 'programmes, in order');
     same(['photos/praying.webp', 'I need prayer'], [$c['programmes'][2]['photo'], $c['programmes'][2]['need']], 'what each one is for');
-    same([['story' => [], 'people' => []], ['whatsapp' => '', 'email' => '', 'whatsappChannel' => '', 'instagram' => '', 'facebook' => '', 'tiktok' => '']], [$c['about'], $c['contact']], 'empty details');
+    same([['story' => [], 'people' => [['name' => 'Abimbola Adeleye', 'role' => 'Owner and host', 'photo' => 'photos/host.webp']]], ['whatsapp' => '', 'email' => '', 'whatsappChannel' => '', 'instagram' => '', 'facebook' => '', 'tiktok' => '']], [$c['about'], $c['contact']], 'empty details');
     $plan = call('api/plan.php')[1]['days'];
     same([365, ['day' => 1, 'reading' => 'Genesis 1–3', 'episode' => null]], [count($plan), $plan[0]], 'reading plan');
 
@@ -452,7 +452,9 @@ try {
     same(['Talk', 'talk', 0, 1], [$one['episode'], $one['slug'], $one['approved'], call('api/admin.php', null, $second)[1]['new_comments']], 'the team sees it');
     same([400, 400, 401], [$save("comments&id={$one['id']}", ['text' => 'x'])[0], $save('comments', ['approved' => true])[0], call('api/admin.php?list=comments')[0]], 'comments cannot be rewritten or invented');
     same(1, $save("comments&id={$one['id']}", ['approved' => true])[1]['approved'], 'allowed');
-    same([['name', 'text', 'date'], "<b>Amen</b>\nThank you"], [array_keys($seen()[0]), $seen()[0]['text']], 'and shows as written');
+    same([['name', 'text', 'reply', 'date'], "<b>Amen</b>\nThank you", ''], [array_keys($seen()[0]), $seen()[0]['text'], $seen()[0]['reply']], 'and shows as written');
+    same([400, 'God bless you'], [$save("comments&id={$one['id']}", ['reply' => str_repeat('x', 1001)])[0], $save("comments&id={$one['id']}", ['reply' => ' God bless you '])[1]['reply']], 'the station answers');
+    same('God bless you', $seen()[0]['reply'], 'and the answer shows');
     $db->exec("UPDATE words SET value = 'off' WHERE name = 'feature.comments'");
     same([409, 409], [$comment(), call('api/comments.php?episode=talk')[0]], 'switched off');
     $db->exec("UPDATE words SET value = 'on' WHERE name = 'feature.comments'");

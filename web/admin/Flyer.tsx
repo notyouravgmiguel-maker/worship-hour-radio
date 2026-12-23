@@ -1,15 +1,14 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { FlyerCard, PickPhoto } from '../src/components/FlyerCard'
-import { episodePoster, styles, type Flyer as What, type Style } from '../src/flyer'
+import { episodePoster, posterPhoto, styles, type Flyer as What, type Style } from '../src/flyer'
 import { asset } from '../src/lib'
 import { niceDate, rowsOf, stationNow, useLoad } from './api'
-import { pictureUrl } from './fields'
 import { section } from './sections'
 import { Top, Waiting } from './Shell'
 
-const colors: Record<Style, string> = { paper: 'linear-gradient(135deg,#263e74 35%,#f3f2ee 35% 65%,#263e74 65%)', city: 'linear-gradient(#f0605f 50%,#ffe135 50% 70%,#121212 70%)', red: 'linear-gradient(#ecd3c8 25%,#7d1420 25%)', bold: 'linear-gradient(135deg,#f7a30a 60%,#d9141f 60%)' }
-type Texts = Pick<What, 'kicker' | 'title' | 'detail'> & { photo: string }
+const colors: Record<Style, string> = { photo: 'linear-gradient(#1d4ed8 30%,#0c1424 75%,#f4b613 75%)', paper: 'linear-gradient(135deg,#263e74 35%,#f3f2ee 35% 65%,#263e74 65%)', city: 'linear-gradient(#f0605f 50%,#ffe135 50% 70%,#121212 70%)', red: 'linear-gradient(#ecd3c8 25%,#7d1420 25%)', bold: 'linear-gradient(135deg,#f7a30a 60%,#d9141f 60%)' }
+type Texts = Pick<What, 'kicker' | 'title' | 'detail'> & { photo: string; play?: boolean }
 
 /** Quick pictures for WhatsApp and Instagram, filled in from an episode or event */
 export function Flyer() {
@@ -18,7 +17,7 @@ export function Flyer() {
     const [episodes, events, programmes] = await Promise.all([rowsOf('episodes'), rowsOf('events'), rowsOf('programmes')])
     return { episodes, events, programmes }
   })
-  const [style, setStyle] = useState<Style>('paper')
+  const [style, setStyle] = useState<Style>('photo')
   const [changes, setChanges] = useState<Partial<Texts>>({})
   if (!data) return <><Top of={section('flyer')} /><Waiting error={error} retry={reload} /></>
 
@@ -27,13 +26,13 @@ export function Flyer() {
   const event = data.events.find((e) => String(e.id) === params.get('event'))
   const programme = data.programmes.find((p) => p.id === episode?.programme_id)
   const texts: Texts = {
-    ...(episode ? episodePoster(episode.title, programme?.name ?? '', episode.published_at.replace(' ', 'T'), pictureUrl(episode.cover || programme?.cover || 'station'))
+    ...(episode ? episodePoster(episode.title, programme?.name ?? '', episode.published_at.replace(' ', 'T'), posterPhoto(episode.cover || programme?.cover || 'station'))
       : event ? { kicker: 'You are invited', title: event.name, detail: [niceDate(event.date), event.place].filter(Boolean).join('\n'), photo: asset('photos/singer.webp') }
-        : { kicker: 'Join us', title: 'To speak LIFE to the world', detail: `Listen free at\n${site}`, photo: asset('photos/singer.webp') }),
+        : { kicker: 'Join us', title: 'To speak LIFE to the world', detail: `Listen free at\n${site}`, photo: asset('photos/host.webp'), play: true }),
     ...changes,
   }
   const today = stationNow().slice(0, 10)
-  const set = (name: keyof Texts) => (value: string) => setChanges((old) => ({ ...old, [name]: value }))
+  const set = (name: Exclude<keyof Texts, 'play'>) => (value: string) => setChanges((old) => ({ ...old, [name]: value }))
 
   return (
     <>
@@ -58,7 +57,7 @@ export function Flyer() {
           </div>
           <fieldset>
             <legend className="text-lg font-bold">Which look?</legend>
-            <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3">
               {(Object.keys(styles) as Style[]).map((key) => (
                 <label key={key} className="cursor-pointer rounded-2xl border-2 border-line p-2 text-center font-semibold transition-colors hover:bg-tint has-checked:border-amber has-checked:bg-amber has-checked:text-ink has-focus-visible:outline-3 has-focus-visible:outline-(--focus)">
                   <input type="radio" name="style" checked={style === key} onChange={() => setStyle(key)} className="sr-only" />

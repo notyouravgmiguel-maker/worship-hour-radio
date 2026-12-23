@@ -88,7 +88,7 @@ export let about = {
   /** Why Worship Hour Radio started, one paragraph each */
   story: [] as string[],
   /** photo: a file in public/, e.g. 'photos/ada.webp' */
-  people: [] as { name: string; role: string; photo?: string }[],
+  people: [{ name: 'Abimbola Adeleye', role: 'Owner and host', photo: 'photos/host.webp' }] as { name: string; role: string; photo?: string }[],
 }
 
 // Leave a value empty until it is real: the page then hides it.

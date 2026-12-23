@@ -35,7 +35,7 @@ Until this is done the site shows its built-in samples, so nothing breaks.
 1. **cPanel → MySQL® Databases:** create a database, create a user with a strong password, and add the user to the database with **All Privileges**. cPanel puts your account name in front of both names.
 2. **cPanel → phpMyAdmin:** click the new database on the left, open **Import**, and import [`database/schema.sql`](../database/schema.sql), then [`database/seed.sql`](../database/seed.sql).
 
-   Did you import these before 22 December 2026? Then import only [`database/update-2026-12-22.sql`](../database/update-2026-12-22.sql), once. Before 23 December 2026? Then also [`database/update-2026-12-23.sql`](../database/update-2026-12-23.sql).
+   Did you import these before 22 December 2026? Then import only [`database/update-2026-12-22.sql`](../database/update-2026-12-22.sql), once. Before 23 December 2026? Then also [`database/update-2026-12-23.sql`](../database/update-2026-12-23.sql). Before 24 December 2026? Then also [`database/update-2026-12-24.sql`](../database/update-2026-12-24.sql).
 3. **cPanel → File Manager:** in your home folder, next to `public_html` and **not inside it**, create `worship-hour.env`:
 
    ```ini

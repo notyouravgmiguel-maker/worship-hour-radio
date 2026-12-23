@@ -31,7 +31,7 @@ INSERT INTO events (name, date, text, verse) VALUES
   ('Pentecost Sunday', '2027-05-16', 'The coming of the Holy Spirit.', 'Acts 2:4'),
   ('Christmas Day', '2027-12-25', 'The birth of Jesus Christ.', 'Luke 2:11');
 
-INSERT INTO site (id) VALUES (1);
+INSERT INTO site (id, people) VALUES (1, '[{"name": "Abimbola Adeleye", "role": "Owner and host", "photo": "photos/host.webp"}]');
 
 INSERT INTO words (name, page, label, kind, value) VALUES
   ('site.open', 'Features', 'The website is open. Off: people only see the waitlist', 'switch', 'on'),

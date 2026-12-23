@@ -30,12 +30,15 @@ export function About() {
       {about.people.length > 0 && (
         <section className="wrap mt-10 sm:mt-20">
           <h2 className="text-3xl sm:text-4xl">{words('about.people')}</h2>
-          <ul className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          {/* One person gets a large picture, more people a row of them */}
+          <ul className={about.people.length > 1 ? 'mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4' : 'mt-6 sm:mt-8'}>
             {about.people.map((p) => (
-              <li key={p.name}>
-                {p.photo && <img src={asset(p.photo)} alt="" loading="lazy" className="mb-4 aspect-square w-full rounded-2xl bg-line object-cover" />}
-                <h3 className="text-xl">{p.name}</h3>
-                <p className="text-slate">{p.role}</p>
+              <li key={p.name} className={about.people.length > 1 ? '' : 'grid items-center gap-5 sm:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] sm:gap-12'}>
+                {p.photo && <img src={asset(p.photo)} alt="" loading="lazy" className={`w-full bg-line object-cover object-[50%_8%] ${about.people.length > 1 ? 'mb-4 aspect-square rounded-2xl' : 'aspect-4/5 rounded-3xl'}`} />}
+                <div>
+                  <h3 className={about.people.length > 1 ? 'text-xl' : 'text-3xl leading-tight wrap-anywhere sm:text-5xl'}>{p.name}</h3>
+                  <p className={about.people.length > 1 ? 'text-slate' : 'mt-2 text-lg text-slate sm:text-xl'}>{p.role}</p>
+                </div>
               </li>
             ))}
           </ul>
