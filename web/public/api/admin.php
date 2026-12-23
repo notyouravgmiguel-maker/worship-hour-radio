@@ -42,6 +42,8 @@ const LISTS = [
     'words' => ['order' => 'id', 'fixed' => true, 'fields' => ['value' => ['text', 1000]]],
     // Written by visitors: the admin can tick them off and delete them, not rewrite them
     'messages' => ['order' => 'handled, id DESC', 'no_adding' => true, 'fields' => ['handled' => ['yes_no']]],
+    // Written by listeners: shown once the admin says yes
+    'comments' => ['order' => 'approved, id DESC', 'no_adding' => true, 'fields' => ['approved' => ['yes_no']]],
     // They sign up themselves. The admin can correct an answer, such as one given by phone
     'guests' => ['order' => 'coming DESC, id DESC', 'no_adding' => true, 'fields' => ['coming' => ['yes_no']]],
     // Can be removed, not added: only the owner of an address can put it on the list
@@ -155,6 +157,9 @@ function rows(string $list, ?int $id = null): array
         if ($list === 'events') {
             $row += array_map('intval', run('SELECT COALESCE(SUM(IF(coming, people, 0)), 0) AS coming, COUNT(IF(coming, NULL, 1)) AS not_coming FROM guests WHERE event_id = ?', [$row['id']])->fetch());
         }
+        if ($list === 'comments') {
+            $row += run('SELECT title AS episode, slug FROM episodes WHERE id = ?', [$row['episode_id']])->fetch();
+        }
         foreach (['links', 'people'] as $field) {
             if (is_string($row[$field] ?? null)) { // a guest's people is a number
                 $row[$field] = json_decode($row[$field]);
@@ -208,6 +213,7 @@ guarded(function () {
                 (SELECT COUNT(*) FROM episodes WHERE published = 0) AS drafts,
                 (SELECT COUNT(*) FROM programmes WHERE active = 1) AS programmes,
                 (SELECT COUNT(*) FROM messages WHERE handled = 0) AS new_messages,
+                (SELECT COUNT(*) FROM comments WHERE approved = 0) AS new_comments,
                 (SELECT COUNT(*) FROM subscribers WHERE confirmed_at IS NOT NULL) AS subscribers,
                 (SELECT COUNT(*) FROM emails WHERE sent_at IS NULL AND tries < 8) AS emails_waiting,
                 (SELECT COUNT(*) FROM emails WHERE sent_at IS NULL AND tries >= 8) AS emails_lost,
@@ -219,11 +225,12 @@ guarded(function () {
         $recent = run(
             "(SELECT 'message' AS kind, form AS what, name AS who, id AS about, received_at AS at FROM messages ORDER BY received_at DESC LIMIT 20)
              UNION ALL (SELECT IF(g.coming, 'coming', 'not_coming'), e.name, g.name, e.id, g.signed_at FROM guests g JOIN events e ON e.id = g.event_id ORDER BY g.signed_at DESC LIMIT 20)
+             UNION ALL (SELECT 'comment', e.title, c.name, c.id, c.created_at FROM comments c JOIN episodes e ON e.id = c.episode_id ORDER BY c.created_at DESC LIMIT 20)
              UNION ALL (SELECT 'joined', '', email, id, confirmed_at FROM subscribers WHERE confirmed_at IS NOT NULL ORDER BY confirmed_at DESC LIMIT 20)
              ORDER BY at DESC LIMIT 20"
         )->fetchAll();
         $ran = @filemtime(data_folder() . '/mail-ran.txt');
-        answer(200, $numbers + ['recent' => $recent, 'open' => site_is_open(), 'launched' => (bool) run('SELECT launched FROM site')->fetchColumn(), 'timer_ready' => $ran && time() - $ran < 900] + ['email_ready' => senders() !== [], 'uploads_ready' => is_writable(is_dir(dirname(__DIR__) . '/media') ? dirname(__DIR__) . '/media' : dirname(__DIR__))]);
+        answer(200, $numbers + ['recent' => $recent, 'feed_readers' => (object) json_decode((string) @file_get_contents(data_folder() . '/feed-readers.json'), true), 'open' => site_is_open(), 'launched' => (bool) run('SELECT launched FROM site')->fetchColumn(), 'timer_ready' => $ran && time() - $ran < 900] + ['email_ready' => senders() !== [], 'uploads_ready' => is_writable(is_dir(dirname(__DIR__) . '/media') ? dirname(__DIR__) . '/media' : dirname(__DIR__))]);
     }
     if (!is_string($list) || !isset(LISTS[$list])) {
         answer(404, ['error' => 'There is no such list.']);

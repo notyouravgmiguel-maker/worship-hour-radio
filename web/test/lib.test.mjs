@@ -84,3 +84,11 @@ test('the starting words in the database are the ones built into the site', () =
   const rows = Object.entries(JSON.parse(read('../src/words.json'))).map(([name, rest]) => `  (${[name, ...rest].map(quote).join(', ')})`)
   assert.ok(read('../../database/seed.sql').includes(`(name, page, label, kind, value) VALUES\n${rows.join(',\n')};`))
 })
+
+test('flyer words fit their line, also one that is too long by itself', async () => {
+  const { lines } = await import('../src/lib.ts')
+  const letters = (text) => text.length
+  assert.deepEqual(lines(letters, 'To speak LIFE to the world', 9), ['To speak', 'LIFE to', 'the world'])
+  assert.deepEqual(lines(letters, 'a worshiphour.example', 8), ['a', 'worshiph', 'our.exam', 'ple'])
+  assert.deepEqual(lines(letters, 'one\ntwo', 9), ['one', 'two'])
+})

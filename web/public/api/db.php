@@ -86,7 +86,7 @@ function trouble(Throwable $e): string
         '1044' => 'The database user may not use this database yet. Add the user to it in cPanel, with All Privileges.',
         '1049' => 'There is no database with the name in worship-hour.env.',
         '2002' => 'The database does not answer. The host in worship-hour.env is usually localhost.',
-        '42S02' => 'The database is empty. Import schema.sql and then seed.sql.',
+        '42S02' => 'A part of the database is missing. If it is empty, import schema.sql and then seed.sql. If it is older than the site, import update-2026-12-23.sql.',
         '42S22' => 'The database is older than the site. Import update-2026-12-22.sql.',
     ];
     if ($e instanceof PDOException) {

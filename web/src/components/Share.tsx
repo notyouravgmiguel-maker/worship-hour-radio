@@ -1,8 +1,11 @@
-import { Check, Link2 } from 'lucide-react'
-import { useState } from 'react'
+import { Check, Image, Link2 } from 'lucide-react'
+import { lazy, Suspense, useState } from 'react'
 import type { Episode } from '../content'
 import { asset } from '../lib'
 import { BrandLogo } from './BrandLogo'
+
+// Only fetched by people who want a poster
+const Poster = lazy(() => import('./Poster'))
 
 const pill = 'pill border border-line hover:bg-tint'
 
@@ -12,6 +15,7 @@ export const whatsappShare = (episode: Episode) => `https://wa.me/?text=${encode
 
 export function Share({ episode }: { episode: Episode }) {
   const [message, setMessage] = useState('')
+  const [poster, setPoster] = useState(false)
   const url = address(episode)
 
   async function copy() {
@@ -32,8 +36,10 @@ export function Share({ episode }: { episode: Episode }) {
         <button type="button" onClick={copy} className={pill}>
           {message === 'Link copied' ? <Check size={18} aria-hidden /> : <Link2 size={18} aria-hidden />} Copy link
         </button>
+        <button type="button" aria-expanded={poster} onClick={() => setPoster(!poster)} className={pill}><Image size={18} aria-hidden /> {poster ? 'Hide the poster' : 'Share a poster'}</button>
       </div>
       <p role="status" className="mt-2 min-h-6 text-slate wrap-anywhere">{message}</p>
+      {poster && <Suspense><Poster episode={episode} link={url} /></Suspense>}
     </div>
   )
 }

@@ -2,8 +2,10 @@ import { Check, Copy, ExternalLink, TriangleAlert } from 'lucide-react'
 import { Link } from 'react-router'
 import { BrandLogo, brandName, type Brand } from '../src/components/BrandLogo'
 import { asset } from '../src/lib'
-import { rowsOf, stationNow, useLoad, type Row } from './api'
+import { useEffect } from 'react'
+import { niceDate, rowsOf, save, stationNow, useLoad, type Row } from './api'
 import { say, sorry } from './ask'
+import { useOverview } from './Shell'
 
 export const copy = (text: string) => navigator.clipboard.writeText(text).then(() => say('Copied'), () => sorry('Hold the text to copy it'))
 
@@ -24,11 +26,25 @@ function missing(e: Row, off: Set<number>) {
 }
 
 /** The feed: one address that every podcast app reads by itself, once it knows it */
-export function Podcast({ site }: { site: Partial<Row> }) {
+export function Podcast({ site, found }: { site: Partial<Row>; found: (site: Row) => void }) {
+  const { overview } = useOverview()
   const { data } = useLoad(async () => ({ episodes: await rowsOf('episodes'), off: new Set((await rowsOf('programmes')).filter((p) => !p.active).map((p) => p.id)) }))
   const feed = new URL(asset('api/rss.php'), location.href).href
   const real = data?.episodes.filter((e) => !e.slug.startsWith('sample-')) ?? []
   const left = real.flatMap((e) => missing(e, data!.off) ?? [] ).length
+  // Apple lists every show with its feed, so its link fills itself in. The others have no open list
+  useEffect(() => {
+    if (site.applepodcasts) return
+    fetch(`https://itunes.apple.com/search?media=podcast&limit=50&term=${encodeURIComponent(site.podcast_name || 'Worship Hour Radio')}`)
+      .then((answer) => answer.json())
+      .then(async ({ results }) => {
+        const show = results.find((r: { feedUrl?: string }) => r.feedUrl === feed)
+        if (!show) return
+        found(await save('site', 1, { applepodcasts: show.collectionViewUrl }))
+        say('Your show is on Apple Podcasts. Its button is on the site now')
+      })
+      .catch(() => {}) // it is asked again next time
+  }, [])
   const steps = data && [
     { done: Boolean(site.podcast_cover), text: 'A podcast picture', how: 'Add it below.' },
     { done: Boolean(site.email), text: 'An email address. The apps send a code to it', how: <Link to="/station" className="font-semibold underline underline-offset-4">Add it under Our station</Link> },
@@ -64,7 +80,7 @@ export function Podcast({ site }: { site: Partial<Row> }) {
             <li key={brand}>
               <a href={door} target="_blank" rel="noreferrer" className="flex min-h-16 items-center gap-3 rounded-2xl bg-tint px-4 transition-colors hover:bg-line/50">
                 <BrandLogo brand={brand} className="size-7 shrink-0" />
-                <span className="flex-1"><span className="block text-lg leading-tight font-bold">{brandName(brand)}</span><span className="text-slate">{site[brand] ? 'Connected' : 'Send it to them'}</span></span>
+                <span className="flex-1"><span className="block text-lg leading-tight font-bold">{brandName(brand)}</span><span className="text-slate">{site[brand] ? 'Connected, with a button on the site' : overview?.feed_readers[brand] ? `Reads your episodes, last on ${niceDate(overview.feed_readers[brand])}. Paste your show’s link below` : 'Send it to them'}</span></span>
                 {site[brand] ? <Check size={22} aria-hidden className="text-[#16a34a]" /> : <ExternalLink size={18} aria-hidden className="text-slate" />}
               </a>
             </li>

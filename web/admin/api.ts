@@ -5,16 +5,18 @@ import { sorry } from './ask'
 /** A row of any list in api/admin.php. Which fields it has is in sections.ts */
 export type Row = { id: number } & Record<string, any>
 
-export type Overview = Record<'episodes_out' | 'scheduled' | 'drafts' | 'samples' | 'new_messages' | 'subscribers' | 'emails_waiting' | 'emails_lost', number> & {
+export type Overview = Record<'episodes_out' | 'scheduled' | 'drafts' | 'samples' | 'new_messages' | 'new_comments' | 'subscribers' | 'emails_waiting' | 'emails_lost', number> & {
   email_error: string | null
   email_ready: boolean
   uploads_ready: boolean
   timer_ready: boolean
   /** Visitors see the whole site, not only the waitlist */
   open: boolean
+  /** When Spotify, Apple and Amazon last read the podcast feed */
+  feed_readers: Record<string, string>
   launched: boolean
   /** For the bell, newest first. about: the event's or the row's id */
-  recent: { kind: 'message' | 'joined' | 'coming' | 'not_coming'; what: string; who: string; about: number; at: string }[]
+  recent: { kind: 'message' | 'comment' | 'joined' | 'coming' | 'not_coming'; what: string; who: string; about: number; at: string }[]
 }
 
 /** Asks one of the scripts in api/. With a body it is a POST. Throws with a sentence that can be shown. */

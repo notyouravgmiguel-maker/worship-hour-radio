@@ -1,11 +1,12 @@
 import { useEffect } from 'react'
 import { Link, useParams } from 'react-router'
 import { usePlayer } from '../App'
+import { Comments } from '../components/Comments'
 import { EpisodeGrid } from '../components/EpisodeGrid'
 import { ListenOn } from '../components/ListenOn'
 import { PlayButton } from '../components/PlayButton'
 import { Share } from '../components/Share'
-import { contact, episodes } from '../content'
+import { contact, episodes, words } from '../content'
 import { coverImage, episodeInfo } from '../lib'
 import { NotFound } from './NotFound'
 
@@ -52,6 +53,7 @@ export function EpisodePage() {
           )}
         </div>
       </article>
+      {words('feature.comments') === 'on' && <Comments key={episode.slug} episode={episode} />}
       {more.length > 0 && (
         <section className="mt-10 sm:mt-20">
           <h2 className="text-3xl">More to hear</h2>

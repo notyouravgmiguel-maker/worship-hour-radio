@@ -1,4 +1,4 @@
-import { AtSign, KeyRound, BookOpen, CalendarDays, FileMusic, Headphones, MailOpen, Mic, Music2, PenLine, Podcast, Quote, Store, ToggleRight, Type, UsersRound, type LucideIcon } from 'lucide-react'
+import { AtSign, Image, KeyRound, MessageCircle, BookOpen, CalendarDays, FileMusic, Headphones, MailOpen, Mic, Music2, PenLine, Podcast, Quote, Store, ToggleRight, Type, UsersRound, type LucideIcon } from 'lucide-react'
 import { clock } from '../src/lib'
 import { niceDate, stationNow, type Row } from './api'
 
@@ -71,6 +71,8 @@ export const sections: Section[] = [
     ],
   },
   { path: 'messages', name: 'Messages', hint: 'What people wrote to you', Icon: MailOpen, color: '#1d4ed8', group: 'Every day' },
+  { path: 'comments', name: 'Comments', hint: 'What people say about your episodes', Icon: MessageCircle, color: '#be123c', group: 'Every day' },
+  { path: 'flyer', name: 'Make a flyer', hint: 'A picture to share on WhatsApp', Icon: Image, color: '#c2410c', group: 'Every day' },
   { path: 'write', name: 'Write an email', hint: 'Send one to anybody', Icon: PenLine, color: '#0f766e', group: 'Every day' },
   {
     path: 'programmes', list: 'programmes', name: 'Programmes', one: 'programme', hint: 'The shows you make', Icon: Mic, color: '#7c3aed', group: 'On the site', sorted: true,

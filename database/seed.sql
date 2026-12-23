@@ -116,6 +116,7 @@ INSERT INTO words (name, page, label, kind, value) VALUES
   ('waitlist.button', 'Waitlist', 'Button', 'text', 'Tell me first'),
   ('waitlist.thanks', 'Waitlist', 'Heading after joining', 'text', 'Check your email'),
   ('waitlist.after', 'Waitlist', 'Text after joining', 'text', 'We are sending you an email. Press the button in it to finish. It can take a few minutes, and it may be in your spam folder.'),
+  ('feature.comments', 'Features', 'Comments under episodes', 'switch', 'on'),
   ('feature.push', 'Features', 'Notifications on phones and computers', 'switch', 'on'),
   ('send.reminders', 'Features', 'Remind people the day before an event they come to', 'switch', 'on'),
   ('feature.banner', 'Features', 'Message at the top of every page', 'switch', 'off'),

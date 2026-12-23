@@ -35,7 +35,7 @@ Until this is done the site shows its built-in samples, so nothing breaks.
 1. **cPanel → MySQL® Databases:** create a database, create a user with a strong password, and add the user to the database with **All Privileges**. cPanel puts your account name in front of both names.
 2. **cPanel → phpMyAdmin:** click the new database on the left, open **Import**, and import [`database/schema.sql`](../database/schema.sql), then [`database/seed.sql`](../database/seed.sql).
 
-   Did you import these before 22 December 2026? Then import only [`database/update-2026-12-22.sql`](../database/update-2026-12-22.sql), once.
+   Did you import these before 22 December 2026? Then import only [`database/update-2026-12-22.sql`](../database/update-2026-12-22.sql), once. Before 23 December 2026? Then also [`database/update-2026-12-23.sql`](../database/update-2026-12-23.sql).
 3. **cPanel → File Manager:** in your home folder, next to `public_html` and **not inside it**, create `worship-hour.env`:
 
    ```ini
@@ -145,7 +145,7 @@ The address is `https://yourdomain.com/api/rss.php`. Before you give it to Spoti
 - Move to your final domain first. The directories remember the address.
 - Fill in the public email and the podcast cover (square JPG or PNG, 1400 to 3000 pixels wide).
 
-The admin's **Podcast** page checks this for you, has the address to copy and the sign-up page of each app, and says why an episode is not in the feed.
+The admin's **Podcast** page checks this for you, has the address to copy and the sign-up page of each app, and says why an episode is not in the feed. It also shows by itself when Spotify, Apple or Amazon reads the feed, and fills in the Apple link. Paste the links of the other apps there: that puts their buttons on the site.
 - Have at least one real episode out. The samples never go into the feed.
 
 ## The database on your computer

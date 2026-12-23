@@ -1,4 +1,4 @@
-import { ArrowLeft, Trash2 } from 'lucide-react'
+import { ArrowLeft, Image, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useBlocker, useLocation, useNavigate, useParams } from 'react-router'
 import { asset } from '../src/lib'
@@ -92,10 +92,11 @@ export function Edit({ of, only }: { of: Section; only?: number }) {
     if (of.list === 'episodes' && !ownSlug) body.slug = slugOf(row.title)
     const first = body.slug
     setBusy(true)
+    let saved: Row
     try {
       for (let n = 2; ; n++) {
         try {
-          const saved = await save(of.list!, id, body)
+          saved = await save(of.list!, id, body)
           if (only) {
             setData(saved)
             setChanges({})
@@ -107,7 +108,9 @@ export function Edit({ of, only }: { of: Section; only?: number }) {
           body.slug = `${first}-${n}`
         }
       }
-      leave(body.published === 1 && !before!.published ? 'Saved. Well done!' : 'Saved')
+      if (of.list === 'episodes' && body.published && !before!.published) {
+        leave('Saved. Here is a poster to share!', `/flyer?episode=${saved.id}`)
+      } else leave('Saved')
     } catch (problem) {
       const text = (problem as Error).message
       const field = fields.find((f) => f.name === text.match(/: (\w+)\.$/)?.[1])
@@ -116,11 +119,11 @@ export function Edit({ of, only }: { of: Section; only?: number }) {
     }
     setBusy(false)
   }
-  function leave(note: string) {
+  function leave(note: string, to = `/${of.path}`) {
     say(note)
     if (only) return
     leaving.current = true
-    navigate(`/${of.path}`)
+    navigate(to)
   }
 
   async function remove() {
@@ -140,7 +143,7 @@ export function Edit({ of, only }: { of: Section; only?: number }) {
   return (
     <>
       <Back of={of} only={only} title={id === undefined ? `New ${of.one}` : of.title!(before as Row)} />
-      {of.path === 'podcast' && <Podcast site={before} />}
+      {of.path === 'podcast' && <Podcast site={before} found={setData} />}
       <form ref={form} onSubmit={submit} onInvalidCapture={(e) => (e.target as HTMLElement).closest('details')?.setAttribute('open', '')} className="mt-8">
         <div className="grid gap-8">
           {of.fields!.map((field) => <FieldRow key={field.name} field={field} {...shared} />)}
@@ -151,7 +154,12 @@ export function Edit({ of, only }: { of: Section; only?: number }) {
             <div className="grid gap-8 p-5 pt-3">{of.more.map((field) => <FieldRow key={field.name} field={field} {...shared} />)}</div>
           </details>
         )}
-        {id !== undefined && !of.fixed && <button type="button" onClick={remove} className="pill mt-8 border border-slate hover:bg-tint"><Trash2 size={18} aria-hidden /> Delete this {of.one}</button>}
+        {id !== undefined && !of.fixed && (
+          <div className="mt-8 flex flex-wrap gap-3">
+            {(of.list === 'episodes' || of.list === 'events') && <Link to={`/flyer?${of.one}=${id}`} className="pill border border-slate hover:bg-tint"><Image size={18} aria-hidden /> Make a flyer</Link>}
+            <button type="button" onClick={remove} className="pill border border-slate hover:bg-tint"><Trash2 size={18} aria-hidden /> Delete this {of.one}</button>
+          </div>
+        )}
         <SaveBar error={error} busy={busy} uploading={uploads > 0} dirty={Object.keys(changes).length > 0}>
           {published ? <a href={asset(`episodes/${before.slug}/`)} target="_blank" rel="noreferrer" className="pill border border-slate hover:bg-tint">See it</a> : null}
           {of.list === 'events' && before.signup ? <Link to={`/events/${id}/guests`} className="pill border border-slate hover:bg-tint">Who is coming ({before.coming})</Link> : null}

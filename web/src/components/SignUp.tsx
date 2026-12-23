@@ -1,7 +1,10 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import type { Event } from '../content'
 import { asset } from '../lib'
+
+// Only fetched by people who say they come
+const AttendCard = lazy(() => import('./AttendCard'))
 
 type Answer = { name: string; people: number; coming: number; event: string; date: string; place: string; open: number }
 
@@ -73,14 +76,17 @@ export function SignUp({ event }: { event: Event }) {
   const [error, setError] = useState('')
   const [coming, setComing] = useState(true)
   const [people, setPeople] = useState(1)
+  const [name, setName] = useState('')
 
   async function go(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     if (state === 'sending') return
     setState('sending')
     setError('')
+    const typed = Object.fromEntries(new FormData(e.currentTarget))
     try {
-      await send({ ...Object.fromEntries(new FormData(e.currentTarget)), event: event.id, coming, people })
+      await send({ ...typed, event: event.id, coming, people })
+      setName(String(typed.name).trim())
       setState('sent')
     } catch (problem) {
       setError((problem as Error).message)
@@ -93,6 +99,7 @@ export function SignUp({ event }: { event: Event }) {
       <Page title={coming ? 'We have your name' : 'Thank you for telling us'} date={event.date} place={event.place}>
         <p className="text-lg text-pretty">We are sending you an email about {event.name}. It has a button to change your answer. It can take a few minutes, and it may be in your spam folder.</p>
         <Link to="/events/" className={`${button} mt-6`}>See all events</Link>
+        {coming && <Suspense><AttendCard name={name} event={event.name} when={longDay(event.date)} place={event.place ?? ''} /></Suspense>}
       </Page>
     )
   }

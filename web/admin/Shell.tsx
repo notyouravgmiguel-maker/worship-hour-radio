@@ -36,6 +36,10 @@ function Extras({ className }: { className: string }) {
   )
 }
 
+const Count = ({ n = 0 }: { n?: number }) => (n > 0 ? <span className="grid h-6 min-w-6 place-items-center rounded-full bg-[#dc2626] px-1.5 text-sm font-bold text-white">{n}<span className="sr-only"> new</span></span> : null)
+/** What waits for the team in an area */
+const waiting = (path: string, o?: Overview) => (path === 'messages' ? o?.new_messages : path === 'comments' ? o?.new_comments : 0)
+
 export function Shell() {
   const { pathname } = useLocation()
   const { data: overview, error, reload } = useLoad(() => call<Overview>('admin.php'), [pathname])
@@ -57,8 +61,6 @@ export function Shell() {
   const docked = ['/', '/menu', '/episodes', '/messages'].includes(pathname)
   const up = docked ? undefined : deeper ? { to: `/${first}`, name: area?.name } : { to: '/menu', name: 'Menu' }
 
-  const news = overview?.new_messages ?? 0
-  const count = news > 0 && <span className="grid h-6 min-w-6 place-items-center rounded-full bg-[#dc2626] px-1.5 text-sm font-bold text-white">{news}<span className="sr-only"> new</span></span>
   const row = 'flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-2xl px-2.5 text-left font-semibold transition-colors'
   const side = ({ isActive }: { isActive: boolean }) => `${row} ${isActive ? 'bg-amber text-ink' : 'hover:bg-line/50'}`
   const tab = ({ isActive }: { isActive: boolean }) => `relative flex h-14 flex-col items-center justify-center gap-0.5 rounded-[1.375rem] text-sm font-semibold transition-colors ${isActive ? 'bg-amber text-ink' : ''}`
@@ -75,7 +77,7 @@ export function Shell() {
               <p className="px-2.5 text-slate">{group}</p>
               {sections.filter((s) => s.group === group).map((s) => (
                 <NavLink key={s.path} to={`/${s.path}`} className={side}>
-                  <Badge of={s} /> <span className="flex-1">{s.name}</span> {s.path === 'messages' && count}
+                  <Badge of={s} /> <span className="flex-1">{s.name}</span> <Count n={waiting(s.path, overview)} />
                 </NavLink>
               ))}
             </div>
@@ -95,8 +97,8 @@ export function Shell() {
       <nav aria-label="Admin" className="frosted fixed inset-x-3 mx-auto max-w-xl bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-30 grid grid-cols-4 rounded-[1.75rem] border border-fg/10 bg-card/80 p-1.5 shadow-[0_8px_30px_rgb(0_0_0/0.22)] md:hidden [:root:has([data-save])_&]:hidden">
         <NavLink to="/" end className={tab}><House size={22} aria-hidden /> Home</NavLink>
         <NavLink to="/episodes" className={tab}><Headphones size={22} aria-hidden /> Episodes</NavLink>
-        <NavLink to="/messages" className={tab}><MailOpen size={22} aria-hidden /> Messages {news > 0 && <span className="absolute top-0.5 left-1/2 ml-2">{count}</span>}</NavLink>
-        <NavLink to="/menu" className={({ isActive }) => tab({ isActive: isActive || up?.to === '/menu' || (!!deeper && first !== 'episodes') })}><MenuIcon size={22} aria-hidden /> Menu</NavLink>
+        <NavLink to="/messages" className={tab}><MailOpen size={22} aria-hidden /> Messages <span className="absolute top-0.5 left-1/2 ml-2"><Count n={overview?.new_messages} /></span></NavLink>
+        <NavLink to="/menu" className={({ isActive }) => tab({ isActive: isActive || up?.to === '/menu' || (!!deeper && first !== 'episodes') })}><MenuIcon size={22} aria-hidden /> Menu <span className="absolute top-0.5 left-1/2 ml-2"><Count n={overview?.new_comments} /></span></NavLink>
       </nav>
     </div>
   )
@@ -104,6 +106,7 @@ export function Shell() {
 
 /** Phones and tablets: every area, in groups. Computers have it at the side */
 export function Menu() {
+  const { overview } = useOverview()
   useEffect(() => {
     document.title = 'Menu | Worship Hour Radio admin'
   }, [])
@@ -118,7 +121,7 @@ export function Menu() {
             <h2 className="px-1 text-xl">{group}</h2>
             <ul className={box}>
               {sections.filter((s) => s.group === group).map((s) => (
-                <li key={s.path}><Link to={`/${s.path}`} className={row}><Badge of={s} /><span className="min-w-0 flex-1"><span className="block leading-tight font-bold">{s.name}</span><span className="block text-base leading-snug text-slate">{s.hint}</span></span><ChevronRight size={20} aria-hidden className="shrink-0 text-slate" /></Link></li>
+                <li key={s.path}><Link to={`/${s.path}`} className={row}><Badge of={s} /><span className="min-w-0 flex-1"><span className="block leading-tight font-bold">{s.name}</span><span className="block text-base leading-snug text-slate">{s.hint}</span></span><Count n={waiting(s.path, overview)} /><ChevronRight size={20} aria-hidden className="shrink-0 text-slate" /></Link></li>
               ))}
             </ul>
           </section>

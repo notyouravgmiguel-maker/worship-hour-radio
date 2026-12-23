@@ -9,7 +9,20 @@ require __DIR__ . '/db.php';
 
 const ITUNES = 'http://www.itunes.com/dtds/podcast-1.0.dtd';
 
+/** The podcast apps say who they are when they read the feed: the admin then shows them as connected */
+function note_reader(): void
+{
+    foreach (['spotify' => '~^Spotify/1\.0$~', 'applepodcasts' => '~iTMS~', 'amazonmusic' => '~^Amazon Music Podcast~'] as $brand => $name) {
+        if (preg_match($name, $_SERVER['HTTP_USER_AGENT'] ?? '')) {
+            $file = data_folder() . '/feed-readers.json';
+            $seen = [$brand => (new DateTime('now', new DateTimeZone('+01:00')))->format('Y-m-d H:i:s')] + (array) json_decode((string) @file_get_contents($file), true);
+            @file_put_contents($file, json_encode($seen), LOCK_EX);
+        }
+    }
+}
+
 guarded(function () {
+    note_reader();
     $site = run('SELECT email, podcast_cover, podcast_name, podcast_about FROM site')->fetch();
     $episodes = run(
         "SELECT e.id, e.slug, e.title, e.notes, e.audio, e.bytes, e.seconds, e.published_at, COALESCE(NULLIF(e.cover, ''), p.cover) AS cover

@@ -90,6 +90,17 @@ CREATE TABLE messages (
   KEY inbox (handled, received_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- What listeners say about an episode
+CREATE TABLE comments (
+  id         INT UNSIGNED  NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  episode_id INT UNSIGNED  NOT NULL,
+  name       VARCHAR(60)   NOT NULL,
+  text       VARCHAR(1000) NOT NULL,
+  created_at DATETIME      NOT NULL,
+  approved   TINYINT(1)    NOT NULL DEFAULT 0 COMMENT 'Shows on the site only after the team says yes',
+  CONSTRAINT comment_episode FOREIGN KEY (episode_id) REFERENCES episodes (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Real people only
 CREATE TABLE testimonies (
   id         INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,

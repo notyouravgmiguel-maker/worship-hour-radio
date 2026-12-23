@@ -9,8 +9,10 @@ import '../src/install'
 import { save } from '../src/lib'
 import { call } from './api'
 import { Asking } from './ask'
+import { Comments } from './Comments'
 import { Edit } from './Edit'
 import { Email } from './Email'
+import { Flyer } from './Flyer'
 import { Guests } from './Guests'
 import { List } from './List'
 import { Login } from './Login'
@@ -34,6 +36,8 @@ const router = createHashRouter([
       { path: '/', element: <Today /> },
       { path: '/menu', element: <Menu /> },
       { path: '/messages', element: <Messages /> },
+      { path: '/comments', element: <Comments /> },
+      { path: '/flyer', element: <Flyer /> },
       { path: '/write', element: <Write /> },
       { path: '/email', element: <Email /> },
       { path: '/team', element: <Team /> },

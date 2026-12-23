@@ -1,4 +1,4 @@
-import { Bell, CalendarCheck, CalendarX, Download, MailOpen, Search, TriangleAlert, UserPlus, X } from 'lucide-react'
+import { Bell, CalendarCheck, CalendarX, Download, MailOpen, MessageCircle, Search, TriangleAlert, UserPlus, X } from 'lucide-react'
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router'
 import { apple, installed, installPrompt, onInstallChange } from '../src/install'
@@ -65,6 +65,7 @@ const forms: Record<string, string> = { testimony: 'sent a testimony', prayer: '
 function news({ kind, what, who, about }: Overview['recent'][number]) {
   const name = who || 'Someone'
   if (kind === 'message') return { Icon: MailOpen, text: `${name} ${forms[what]}`, to: '/messages' }
+  if (kind === 'comment') return { Icon: MessageCircle, text: `${name} wrote about ${what}`, to: '/comments' }
   if (kind === 'joined') return { Icon: UserPlus, text: `${name} joined the waitlist`, to: '/waitlist' }
   return kind === 'coming' ? { Icon: CalendarCheck, text: `${name} is coming to ${what}`, to: `/events/${about}/guests` } : { Icon: CalendarX, text: `${name} cannot come to ${what}`, to: `/events/${about}/guests` }
 }

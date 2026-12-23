@@ -75,3 +75,28 @@ export function save(key: string, value: unknown) {
 
 /** Is this a phone or tablet, with the dock? The same question as max-md in index.css */
 export const isApp = () => matchMedia('(max-width: 47.99rem), (max-width: 87.49rem) and (pointer: coarse)').matches
+
+/** Breaks the text into lines that fit. A word that is too long by itself is broken too */
+export function lines(measure: (text: string) => number, text: string, width: number) {
+  const all: string[] = []
+  for (const part of text.split('\n')) {
+    let line = ''
+    for (const word of part.trim().split(/\s+/)) {
+      if (measure(line ? `${line} ${word}` : word) <= width) {
+        line = line ? `${line} ${word}` : word
+        continue
+      }
+      if (line) all.push(line)
+      line = ''
+      for (const letter of word) {
+        if (line && measure(line + letter) > width) {
+          all.push(line)
+          line = ''
+        }
+        line += letter
+      }
+    }
+    all.push(line)
+  }
+  return all
+}

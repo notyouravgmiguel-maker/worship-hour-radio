@@ -110,7 +110,7 @@ try {
     same(true, strpos(file_get_contents("$folder/prayer.csv"), "Ayọ̀") > 0 && strpos(file_get_contents("$folder/prayer.csv"), "'=cmd") > 0, 'is kept in a file');
 
     $db->exec("CREATE DATABASE $name; USE $name; SET time_zone = '+01:00'");
-    same(['error' => 'The database is empty. Import schema.sql and then seed.sql.'], call('api/content.php')[1], 'nothing imported');
+    same(['error' => 'A part of the database is missing. If it is empty, import schema.sql and then seed.sql. If it is older than the site, import update-2026-12-23.sql.'], call('api/content.php')[1], 'nothing imported');
     foreach (['schema', 'seed'] as $file) {
         load(file_get_contents(dirname(__DIR__, 2) . "/database/$file.sql"));
     }
@@ -441,6 +441,36 @@ try {
     $mails = send_mail()[1];
     same([$listed, 1], [count($mails), preg_match('/^List-Unsubscribe:/m', $mails[0]['head'])], 'who can leave the list');
 
+    // Comments
+    forget_tries();
+    $db->exec("INSERT INTO episodes (id, programme_id, slug, title, notes, audio, seconds, published, published_at) VALUES (900, 1, 'talk', 'Talk', 'x', 'x.mp3', 5, 1, NOW() - INTERVAL 1 DAY), (901, 1, 'later', 'Later', 'x', 'x.mp3', 5, 1, NOW() + INTERVAL 1 DAY)");
+    $comment = fn(array $more = [], array $head = []) => call('api/comments.php', $more + ['episode' => 'talk', 'name' => 'Ẹniọlá', 'text' => "<b>Amen</b>\nThank you"], '', $head)[0];
+    $seen = fn() => call('api/comments.php?episode=talk')[1]['comments'];
+    same([201, []], [$comment(), $seen()], 'a comment waits for the team');
+    same([400, 400, 400, 400, 404, 404, 403], [$comment(['name' => ' ']), $comment(['text' => ['x']]), $comment(['text' => str_repeat('x', 1001)]), $comment(['leave_empty' => 'x']), $comment(['episode' => 'later']), $comment(['episode' => 'nothing']), $comment([], ['Sec-Fetch-Site: cross-site'])], 'comments that are not right');
+    $one = $read('comments')['rows'][0];
+    same(['Talk', 'talk', 0, 1], [$one['episode'], $one['slug'], $one['approved'], call('api/admin.php', null, $second)[1]['new_comments']], 'the team sees it');
+    same([400, 400, 401], [$save("comments&id={$one['id']}", ['text' => 'x'])[0], $save('comments', ['approved' => true])[0], call('api/admin.php?list=comments')[0]], 'comments cannot be rewritten or invented');
+    same(1, $save("comments&id={$one['id']}", ['approved' => true])[1]['approved'], 'allowed');
+    same([['name', 'text', 'date'], "<b>Amen</b>\nThank you"], [array_keys($seen()[0]), $seen()[0]['text']], 'and shows as written');
+    $db->exec("UPDATE words SET value = 'off' WHERE name = 'feature.comments'");
+    same([409, 409], [$comment(), call('api/comments.php?episode=talk')[0]], 'switched off');
+    $db->exec("UPDATE words SET value = 'on' WHERE name = 'feature.comments'");
+    for ($i = 1; $i < 20; $i++) {
+        $comment();
+    }
+    same(429, $comment(), 'too many comments');
+    $db->exec("DELETE FROM episodes WHERE id >= 900; DELETE FROM pushes WHERE link = 'admin/#/comments'");
+    same([], $read('comments')['rows'], 'comments go with the episode');
+
+    // Which podcast apps read the feed
+    same([], call('api/admin.php', null, $second)[1]['feed_readers'], 'none yet');
+    call('api/rss.php', null, '', ['User-Agent: Mozilla/5.0 Spotify/1.2 Windows']);
+    call('api/rss.php', null, '', ['User-Agent: Spotify/1.0']);
+    call('api/rss.php', null, '', ['User-Agent: iTMS']);
+    $readers = call('api/admin.php', null, $second)[1]['feed_readers'];
+    same([['applepodcasts', 'spotify'], 1], [array_keys($readers), preg_match('/^\d{4}(-\d\d){2} \d\d(:\d\d){2}$/', $readers['spotify'])], 'the apps themselves, not a listener');
+
     // The bell
     $db->exec("INSERT INTO events (id, name, date, text, signup) VALUES (900, 'Vigil', '2030-01-01', 'x', 1); INSERT INTO guests (event_id, name, email, people, coming, token, signed_at, emailed_at) VALUES (900, 'Bọ́lá', 'b@example.com', 1, 0, REPEAT('b', 32), NOW() + INTERVAL 1 MINUTE, NOW())");
     $bell = call('api/admin.php', null, $second)[1];
@@ -611,7 +641,7 @@ try {
     $backup = proc_open([PHP_BINARY, "$dist/api/backup.php"], [1 => ['pipe', 'w']], $pipes, null, $env);
     same([1, 1], [preg_match('/everyone can read/', stream_get_contents($pipes[1])), proc_close($backup)], 'never to a public one');
     file_put_contents($config, $lines);
-    $tables = ['programmes', 'episodes', 'events', 'bible_plan', 'messages', 'testimonies', 'releases', 'site', 'words', 'admins', 'subscribers', 'guests', 'tracks'];
+    $tables = ['programmes', 'episodes', 'events', 'bible_plan', 'messages', 'testimonies', 'releases', 'site', 'words', 'admins', 'subscribers', 'guests', 'tracks', 'comments'];
     $all = fn() => array_map(fn($table) => $db->query("SELECT * FROM $table")->fetchAll(PDO::FETCH_ASSOC), $tables);
     $before = $all();
     $db->exec("DROP DATABASE $name; CREATE DATABASE $name; USE $name; SET time_zone = '+01:00'");
