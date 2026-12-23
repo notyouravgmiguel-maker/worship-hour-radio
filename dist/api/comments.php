@@ -17,7 +17,7 @@ guarded(function () {
     }
     if ($method === 'GET') {
         answer(200, ['comments' => run(
-            'SELECT c.name, c.text, DATE(c.created_at) AS date FROM comments c JOIN episodes e ON e.id = c.episode_id
+            'SELECT c.name, c.text, c.reply, DATE(c.created_at) AS date FROM comments c JOIN episodes e ON e.id = c.episode_id
              WHERE e.slug = ? AND c.approved = 1 ORDER BY c.id DESC LIMIT 100',
             [is_string($_GET['episode'] ?? null) ? $_GET['episode'] : '']
         )->fetchAll()]);

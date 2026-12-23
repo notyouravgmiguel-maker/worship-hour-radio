@@ -43,7 +43,7 @@ const LISTS = [
     // Written by visitors: the admin can tick them off and delete them, not rewrite them
     'messages' => ['order' => 'handled, id DESC', 'no_adding' => true, 'fields' => ['handled' => ['yes_no']]],
     // Written by listeners: shown once the admin says yes
-    'comments' => ['order' => 'approved, id DESC', 'no_adding' => true, 'fields' => ['approved' => ['yes_no']]],
+    'comments' => ['order' => 'approved, id DESC', 'no_adding' => true, 'fields' => ['approved' => ['yes_no'], 'reply' => ['text', 1000]]],
     // They sign up themselves. The admin can correct an answer, such as one given by phone
     'guests' => ['order' => 'coming DESC, id DESC', 'no_adding' => true, 'fields' => ['coming' => ['yes_no']]],
     // Can be removed, not added: only the owner of an address can put it on the list
