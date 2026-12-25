@@ -1,6 +1,6 @@
 <?php
 /**
- * The waitlist: people who want an email when an episode or event comes.
+ * The email list: people who joined the waitlist, or the newsletter once the waitlist is off.
  *   POST {email}      join. Nothing is sent until they press the button in the first email
  *   POST {confirm}    that button
  *   POST {leave}      leave the list
@@ -31,8 +31,8 @@ guarded(function () {
         answer(200, ['ok' => true]);
     }
 
-    if (run("SELECT value FROM words WHERE name = 'feature.waitlist'")->fetchColumn() === 'off' && site_is_open()) {
-        answer(409, ['error' => 'The waitlist is closed.']);
+    if (run("SELECT COUNT(*) FROM words WHERE name IN ('feature.waitlist', 'feature.newsletter') AND value = 'off'")->fetchColumn() == 2 && site_is_open()) {
+        answer(409, ['error' => 'Nobody can join right now.']);
     }
     $email = is_string($body['email'] ?? null) ? strtolower(trim($body['email'])) : '';
     if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 190 || ($body['leave_empty'] ?? '') !== '') {
@@ -46,7 +46,7 @@ guarded(function () {
     if (run('UPDATE subscribers SET asked_at = NOW() WHERE email = ? AND asked_at < NOW() - INTERVAL 10 MINUTE', [$email])->rowCount()) {
         $person = run('SELECT token, confirmed_at FROM subscribers WHERE email = ?', [$email])->fetch();
         if ($person['confirmed_at'] === null) {
-            queue_email('confirm', $email, 'Please confirm your email', "Someone, hopefully you, asked us to write to this address " . (site_is_open() ? 'when' : 'when Worship Hour Radio opens, and when') . " a new episode comes out or an event is coming.\n\nPress the button to join. If it was not you, do nothing and you will not hear from us again.", site_url() . "waitlist/?confirm={$person['token']}", 'Yes, add me');
+            queue_email('confirm', $email, 'Please confirm your email', "Someone, hopefully you, asked us to write to this address " . (site_is_open() ? 'when' : 'when Worship Hour Radio opens, and when') . " a new episode comes out, an event is coming or we have news.\n\nPress the button to join. If it was not you, do nothing and you will not hear from us again.", site_url() . "waitlist/?confirm={$person['token']}", 'Yes, add me');
         } else {
             queue_email('confirm', $email, 'You are already on the list', 'We will write as soon as there is something new.', site_is_open() ? site_url() . 'episodes/' : '', 'See the episodes');
         }
