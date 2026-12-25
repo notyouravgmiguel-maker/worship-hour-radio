@@ -63,6 +63,19 @@ test('content comes from the database, and the built-in lists stay when it fails
   assert.deepEqual([content.episodes, content.events], [[{ slug: 'new' }], []])
 })
 
+test('the newsletter takes the place of a waitlist that is off, but not before the site opens', async () => {
+  const content = await import('../src/content.ts')
+  const with_ = async (words) => {
+    globalThis.fetch = async () => new Response(JSON.stringify({ episodes: [], programmes: [], events: [], testimonies: [], platforms: [], about: { story: [], people: [] }, contact: {}, words }))
+    await content.loadContent('x')
+    return [content.linked('/waitlist/'), content.joinWords('title')]
+  }
+  assert.deepEqual(await with_({}), [true, 'Join the waitlist'])
+  assert.deepEqual(await with_({ 'feature.waitlist': 'off' }), [true, 'Get our newsletter'])
+  assert.deepEqual(await with_({ 'feature.waitlist': 'off', 'site.open': 'off' }), [true, 'Join the waitlist'])
+  assert.equal((await with_({ 'feature.waitlist': 'off', 'feature.newsletter': 'off' }))[0], false)
+})
+
 test('uploaded files keep their own address', () => {
   assert.equal(asset('https://media.example/a.mp3'), 'https://media.example/a.mp3')
   assert.equal(coverImage({ cover: 'https://media.example/a.png' }, 'jpg'), 'https://media.example/a.png')

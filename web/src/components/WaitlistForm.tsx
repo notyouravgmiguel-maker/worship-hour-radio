@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react'
-import { words } from '../content'
+import { joinWords, words } from '../content'
 import { asset } from '../lib'
 
 /** Talks to api/waitlist.php. Throws with a sentence for the visitor when it did not work. */
@@ -61,7 +61,7 @@ export function WaitlistForm({ onTune }: { onTune?: (part: number) => void }) {
           className="min-h-12 w-full min-w-0 rounded-full border border-ink bg-white px-5 text-base text-ink"
         />
         <button type="submit" aria-disabled={state === 'sending'} className="pill shrink-0 bg-ink text-white hover:bg-white hover:text-ink aria-disabled:opacity-60">
-          {state === 'sending' ? 'Joining…' : words('waitlist.button')}
+          {state === 'sending' ? 'Joining…' : joinWords('button')}
         </button>
       </div>
       {/* People never see this. Spam programs fill it in. */}

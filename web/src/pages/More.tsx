@@ -6,7 +6,7 @@ import { BuiltBy } from '../components/BuiltBy'
 import { Logo } from '../components/Logo'
 import { NotifyButton } from '../components/NotifyButton'
 import { useTheme } from '../components/ThemeToggle'
-import { contact, linked, platforms, words } from '../content'
+import { contact, joinWords, linked, platforms, words } from '../content'
 import { listenOn } from '../lib'
 import { apple, installed, installPrompt, onInstallChange } from '../install'
 
@@ -61,7 +61,7 @@ export function More() {
         {linked('/testimony/') && <Row to="/testimony/" icon={<PenLine size={24} />} label={words('testimony.title')} />}
         {linked('/prayer/') && <Row to="/prayer/" icon={<HandHeart size={24} />} label={words('prayer.title')} />}
         {linked('/journey/') && <Row to="/journey/" icon={<Mic size={24} />} label={words('journey.title')} />}
-        {linked('/waitlist/') && <Row to="/waitlist/" icon={<Bell size={24} />} label={words('waitlist.title')} />}
+        {linked('/waitlist/') && <Row to="/waitlist/" icon={<Bell size={24} />} label={joinWords('title')} />}
       </Group>
       )}
       {listen.live && (

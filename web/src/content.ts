@@ -129,7 +129,10 @@ const features: Record<string, Word> = {
   '/#contact': 'show.contact',
 }
 /** Is this page, or part of the home page, switched on? */
-export const linked = (to: string) => !features[to] || words(features[to]) === 'on'
+export const linked = (to: string) => !features[to] || words(features[to]) === 'on' || (to === '/waitlist/' && words('feature.newsletter') === 'on')
+
+/** The form for people's email is the waitlist, or the newsletter once the waitlist is off */
+export const joinWords = (part: 'title' | 'headline' | 'intro' | 'button') => words(`${isOpen() && words('feature.waitlist') !== 'on' ? 'newsletter' : 'waitlist'}.${part}`)
 
 /** Swaps in what the database has */
 export async function loadContent(url: string) {

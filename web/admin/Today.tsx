@@ -26,7 +26,7 @@ export function Today() {
   const numbers = o && [
     { n: o.episodes_out, text: o.episodes_out === 1 ? 'episode on the site' : 'episodes on the site', to: '/episodes' },
     { n: o.new_messages, text: o.new_messages === 1 ? 'message to read' : 'messages to read', to: '/messages' },
-    { n: o.subscribers, text: o.subscribers === 1 ? 'person on the waitlist' : 'people on the waitlist', to: '/waitlist' },
+    { n: o.subscribers, text: o.subscribers === 1 ? 'person on your email list' : 'people on your email list', to: '/waitlist' },
   ]
 
   return (

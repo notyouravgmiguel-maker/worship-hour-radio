@@ -81,7 +81,7 @@ function email_html(array $mail, string $leave): string
     // What the inbox shows next to the subject
     $peek = '<div style="display:none;max-height:0;overflow:hidden">' . $safe((string) iconv_substr(preg_replace('/\s+/', ' ', $mail['body']), 0, 150, 'UTF-8')) . '</div>';
     $social = implode(' &nbsp;•&nbsp; ', array_map(fn($name, $url) => '<a href="' . $safe($url) . '" style="color:#0c1424;font-weight:bold">' . $name . '</a>', array_keys(social_links()), social_links()));
-    $foot = ($social === '' ? '' : "$social<br><br>") . 'Worship Hour Radio, Ondo State, Nigeria' . ($leave === '' ? '' : '<br>You get this because you joined our waitlist. <a href="' . $safe($leave) . '" style="color:#4a5568">Leave the list</a>');
+    $foot = ($social === '' ? '' : "$social<br><br>") . 'Worship Hour Radio, Ondo State, Nigeria' . ($leave === '' ? '' : '<br>You get this because you joined our email list. <a href="' . $safe($leave) . '" style="color:#4a5568">Leave the list</a>');
     return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head><body style="margin:0;background:#eef1f6;padding:24px 12px;font:16px/1.5 Arial,sans-serif;color:#0c1424">' . $peek
         . '<div style="max-width:560px;margin:0 auto;background:#fff;border-radius:16px;overflow:hidden">'
         . '<div style="background:' . $dark . ';color:' . $main . ';font-size:20px;font-weight:bold;padding:20px 24px">Worship Hour Radio</div>' . $picture

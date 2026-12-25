@@ -7,12 +7,20 @@
  *                     smtp_host, smtp_port, smtp_user, smtp_password, notify. '' removes one.
  *                     And which to try first: quick_first, news_first, each Resend, Gmail or Mailbox
  *   POST {"test": true}   send a test to the admin who asks
- *   POST {"write": {to, everyone, subject, body}}   an email to the addresses in to, or to everyone on the waitlist
+ *   POST {"write": {to, everyone, subject, body, button}}   an email to the addresses in to, or a newsletter
+ *                     to everyone on the list. button: one of BUTTONS, or none
  */
 declare(strict_types=1);
 
 require __DIR__ . '/auth.php';
 require __DIR__ . '/mail.php';
+
+/** What a button in an email can do: name => [page, words on it, picture on top] */
+const BUTTONS = [
+    'join' => ['waitlist/', 'Add my email', 'share-waitlist.jpg'],
+    'episodes' => ['episodes/', 'Listen now', 'share.jpg'],
+    'events' => ['events/', 'See the events', 'share.jpg'],
+];
 
 function state(): array
 {
@@ -49,6 +57,11 @@ function write_email(array $mail): int
     if ($subject === '' || $body === '') {
         answer(400, ['error' => 'Write what it is about, and your message.']);
     }
+    $button = $mail['button'] ?? '';
+    if (!is_string($button) || ($button !== '' && !isset(BUTTONS[$button]))) {
+        answer(400, ['error' => 'There is no button like that.']);
+    }
+    [$link, $label, $picture] = $button === '' ? ['', '', ''] : [site_url() . BUTTONS[$button][0], BUTTONS[$button][1], site_url() . BUTTONS[$button][2]];
     if (!senders()) {
         answer(400, ['error' => 'First choose who sends your emails, under Email settings.']);
     }
@@ -67,15 +80,15 @@ function write_email(array $mail): int
         answer(429, ['error' => 'That is a lot of emails. Please try again in an hour, or your mail service may block you.']);
     }
     if ($everyone) {
-        $count = run("INSERT INTO emails (kind, address, subject, body) SELECT 'news', email, ?, ? FROM subscribers WHERE confirmed_at IS NOT NULL", [$subject, $body])->rowCount();
+        $count = run("INSERT INTO emails (kind, address, subject, body, link, button, picture) SELECT 'news', email, ?, ?, ?, ?, ? FROM subscribers WHERE confirmed_at IS NOT NULL", [$subject, $body, $link, $label, $picture])->rowCount();
         if ($count === 0) {
-            answer(400, ['error' => 'Nobody is on the waitlist yet.']);
+            answer(400, ['error' => 'Nobody is on your email list yet.']);
         }
         return $count;
     }
     db()->beginTransaction(); // all or nobody
     foreach ($to as $address) {
-        queue_email('confirm', $address, $subject, $body);
+        queue_email('confirm', $address, $subject, $body, $link, $label, $picture);
     }
     db()->commit();
     return count($to);

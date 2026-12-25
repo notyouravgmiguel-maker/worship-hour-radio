@@ -73,7 +73,7 @@ export const sections: Section[] = [
   { path: 'messages', name: 'Messages', hint: 'What people wrote to you', Icon: MailOpen, color: '#1d4ed8', group: 'Every day' },
   { path: 'comments', name: 'Comments', hint: 'What people say about your episodes', Icon: MessageCircle, color: '#be123c', group: 'Every day' },
   { path: 'flyer', name: 'Make a flyer', hint: 'A picture to share on WhatsApp', Icon: Image, color: '#c2410c', group: 'Every day' },
-  { path: 'write', name: 'Write an email', hint: 'Send one to anybody', Icon: PenLine, color: '#0f766e', group: 'Every day' },
+  { path: 'write', name: 'Write an email', hint: 'To one person, or a newsletter to everyone', Icon: PenLine, color: '#0f766e', group: 'Every day' },
   {
     path: 'programmes', list: 'programmes', name: 'Programmes', one: 'programme', hint: 'The shows you make', Icon: Mic, color: '#7c3aed', group: 'On the site', sorted: true,
     start: { active: 1, cover: 'station' },
@@ -159,7 +159,7 @@ export const sections: Section[] = [
     ],
   },
   {
-    path: 'waitlist', list: 'subscribers', name: 'Waitlist', one: 'person', hint: 'People who asked for your emails', Icon: UsersRound, color: '#c2410c', group: 'The station', fixed: true,
+    path: 'waitlist', list: 'subscribers', name: 'Waitlist and newsletter', one: 'person', hint: 'Who gets your emails, and how others can join', Icon: UsersRound, color: '#c2410c', group: 'The station', fixed: true,
     title: (r) => r.email,
     line: (r) => (r.confirmed_at ? `Joined ${niceDate(r.confirmed_at)}` : 'Has not pressed the button in our email yet'),
     badge: (r) => (r.confirmed_at ? { text: 'Gets emails', good: true } : { text: 'Not yet' }),

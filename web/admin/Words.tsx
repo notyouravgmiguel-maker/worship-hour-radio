@@ -20,7 +20,7 @@ function contrast(a: string, b: string) {
   return (bright + 0.05) / (dark + 0.05)
 }
 /** Where to look at a group's words on the site */
-const places: Record<string, string> = { 'About page': 'about/', 'Testimony form': 'testimony/', 'Prayer form': 'prayer/', 'The Journey form': 'journey/', Waitlist: 'waitlist/' }
+const places: Record<string, string> = { 'About page': 'about/', 'Testimony form': 'testimony/', 'Prayer form': 'prayer/', 'The Journey form': 'journey/', Waitlist: 'waitlist/', Newsletter: 'waitlist/' }
 
 export function Words() {
   const { data, error, reload } = useLoad(() => rowsOf('words'))
@@ -213,7 +213,7 @@ export function Switches() {
             <ul className="mt-3 grid gap-2">
               {parts.map((name, i) => {
                 const row = data.find((r) => r.name === `show.${name}`)
-                const plain = row?.label.replace('Home: ', '') ?? name // events and waitlist follow their own page
+                const plain = row?.label.replace('Home: ', '') ?? (name === 'waitlist' ? 'waitlist or newsletter' : name) // events and waitlist follow their own page
                 const label = plain[0].toUpperCase() + plain.slice(1)
                 return (
                   <li key={name} className="flex items-center gap-1">

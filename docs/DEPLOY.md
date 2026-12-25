@@ -99,7 +99,7 @@ The site writes to people who join the waitlist ("please confirm", then new epis
    /usr/local/bin/php /home/account/public_html/api/send-mail.php
    ```
 
-- **Writing to anyone:** in the admin, open **Write an email**. It goes to the addresses you type (50 at a time, they do not see each other) or to everyone on the waitlist. The list below it says what was sent, what waits, and why something did not arrive.
+- **Writing to anyone:** in the admin, open **Write an email**. It goes to the addresses you type (50 at a time, they do not see each other) or, as a newsletter, to everyone on your list. A button at the end can lead to the episodes, the events or the page to join. The list below it says what was sent, what waits, and why something did not arrive.
 - **Who is the team?** Every admin account, and the addresses you add on the **Email settings** page.
 - **Pictures and social links:** each news email shows a picture that leads to the page: the episode's cover, or the station's. The social links from **Our station** and **Podcast** are at the bottom. The pictures only show once the site is on the internet.
 - **A new episode is announced within a minute or so of coming out**, and that cannot be undone. To publish without an email, set `announced` to 1 in the `episodes` table first. The samples are never announced.
@@ -129,11 +129,13 @@ In **cPanel → Cron Jobs**, add this once a week (use your account name):
 
 It keeps the newest 8 backups in `worship-hour-backups/` in your home folder, and copies each one to Backblaze or R2 when that is set up. cPanel emails you what it says. To put one back, import the `.sql.gz` file in phpMyAdmin: it replaces everything that is there now.
 
-## The waitlist
+## The waitlist and the newsletter
 
 The website is open from the start. The waitlist is its own page beside it: `https://worshiphour.com.ng/waitlist/`, with its own picture and text in WhatsApp and Facebook. It needs the database.
 
-- **To take it away:** in the admin, **Show or hide** → **Waitlist page and form**. The website stays as it is, and people who joined still get emails.
+- **Newsletter instead:** in the admin, **Waitlist and newsletter** → turn off **Show the waitlist**. The same form and page then ask people to get the newsletter. It is one list: whoever joined stays on it. With the newsletter off too, nobody new can join.
+- **To invite people:** the same page has the link to copy, to send on WhatsApp or to send by email.
+- **A database from before 25 December 2026** needs [`database/update-2026-12-25.sql`](../database/update-2026-12-25.sql), once.
 - **To hide the website for a while:** **Show or hide** → **Close it**. Then visitors only see the waitlist, and new episodes are not announced. Whoever has signed in to the admin still sees everything. It is a curtain, not a lock.
 
 ## Podcast feed

@@ -66,7 +66,7 @@ function news({ kind, what, who, about }: Overview['recent'][number]) {
   const name = who || 'Someone'
   if (kind === 'message') return { Icon: MailOpen, text: `${name} ${forms[what]}`, to: '/messages' }
   if (kind === 'comment') return { Icon: MessageCircle, text: `${name} wrote about ${what}`, to: '/comments' }
-  if (kind === 'joined') return { Icon: UserPlus, text: `${name} joined the waitlist`, to: '/waitlist' }
+  if (kind === 'joined') return { Icon: UserPlus, text: `${name} joined your email list`, to: '/waitlist' }
   return kind === 'coming' ? { Icon: CalendarCheck, text: `${name} is coming to ${what}`, to: `/events/${about}/guests` } : { Icon: CalendarX, text: `${name} cannot come to ${what}`, to: `/events/${about}/guests` }
 }
 
@@ -121,7 +121,7 @@ export function Alerts({ overview: o }: { overview?: Overview }) {
             )
           })}
         </ul>
-        {o && o.recent.length + wrong.length === 0 && <p className="mt-3 rounded-2xl bg-tint p-6 text-center text-lg text-slate">Nothing yet. You will see it here when someone writes, joins the waitlist or signs up for an event.</p>}
+        {o && o.recent.length + wrong.length === 0 && <p className="mt-3 rounded-2xl bg-tint p-6 text-center text-lg text-slate">Nothing yet. You will see it here when someone writes, joins your email list or signs up for an event.</p>}
       </Sheet>
     </>
   )

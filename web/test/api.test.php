@@ -436,6 +436,8 @@ try {
     same([['ada@example.com', 'ben@example.com'], ['Ẹ káàbọ̀ Bcc: x@example.com'], 0], [array_map(fn($m) => strtolower($m['to']), $mails), array_values(array_unique(array_column($mails, 'subject'))), preg_match('/^(Bcc|List-Unsubscribe):/mi', $mails[0]['head'])], 'each their own, and nothing slips into the head');
     same([1, 0], [preg_match('/Hello &lt;b&gt;/', $mails[0]['text']), preg_match('/waitlist/', $mails[0]['text'])], 'shown as written');
     same([2, 2], [$email()[1]['lately'][0]['count'], $email()[1]['lately'][0]['sent']], 'sent');
+    same([400, 400, 200], [$write(['button' => 'x'])[0], $write(['button' => ['join']])[0], $write(['to' => ['cy@example.com'], 'button' => 'join'])[0]], 'inviting someone to the list');
+    same(1, preg_match('~<a href="[^"]*/waitlist/"><img src="[^"]*/share-waitlist\.jpg".*<a href="[^"]*/waitlist/"[^>]*>Add my email</a>~s', send_mail()[1][0]['text']), 'with a picture and a button that lead there');
     $listed = (int) $db->query('SELECT COUNT(*) FROM subscribers WHERE confirmed_at IS NOT NULL')->fetchColumn();
     same([$listed, $listed], [$email()[1]['waitlist'], $write(['everyone' => true, 'to' => []])[1]['count']], 'the whole waitlist');
     $mails = send_mail()[1];
@@ -569,7 +571,7 @@ try {
     same([200, 400, 400, 200, 400], [$word('look.main', '#ff8800'), $word('look.main', 'red'), $word('look.dark', '#000;}'), $word('home.order', 'episodes,listen'), $word('home.order', '<b>')], 'looks');
     same('#ff8800', call('api/content.php')[1]['words']['look.main'] ?? '', 'the site gets them');
     $save('words&id=' . $db->query("SELECT id FROM words WHERE name = 'site.open'")->fetchColumn(), ['value' => 'on']);
-    same([200, 409, 200], [$word('feature.waitlist', 'off'), $join(['email' => 'late@example.com']), $word('feature.waitlist', 'on')], 'nobody joins a waitlist that is off');
+    same([200, 400, 200, 409, 200, 200], [$word('feature.waitlist', 'off'), $join(['email' => 'x']), $word('feature.newsletter', 'off'), $join(['email' => 'late@example.com']), $word('feature.waitlist', 'on'), $word('feature.newsletter', 'on')], 'without the waitlist there is the newsletter; with both off nobody joins');
     $db->exec("UPDATE words SET value = '#f4b613' WHERE name = 'look.main'");
     unlink("$folder/email.json");
 

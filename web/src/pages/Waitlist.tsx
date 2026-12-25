@@ -4,7 +4,7 @@ import { Link, Navigate, useSearchParams } from 'react-router'
 import { BrandLogo } from '../components/BrandLogo'
 import { Logo } from '../components/Logo'
 import { waitlist, WaitlistForm } from '../components/WaitlistForm'
-import { isOpen, linked, programmes, words } from '../content'
+import { isOpen, joinWords, linked, programmes, words } from '../content'
 import { asset } from '../lib'
 
 /** A yellow poster, without the site's menu. The needle at the bottom tunes in as the email is typed. */
@@ -49,7 +49,7 @@ export function Waitlist({ closed }: { closed?: boolean }) {
   const [tuned, setTuned] = useState(0)
 
   useEffect(() => {
-    document.title = `${words('waitlist.title')} | Worship Hour Radio`
+    document.title = `${joinWords('title')} | Worship Hour Radio`
   }, [])
 
   function send(body: { confirm: string } | { leave: string }) {
@@ -97,9 +97,9 @@ export function Waitlist({ closed }: { closed?: boolean }) {
     )
   }
   return (
-    <Poster title={words('waitlist.headline')} tuned={tuned}>
+    <Poster title={joinWords('headline')} tuned={tuned}>
       {problem}
-      <p className={`${text} mb-5 sm:mb-8`}>{words(closed ? 'waitlist.before' : 'waitlist.intro')}</p>
+      <p className={`${text} mb-5 sm:mb-8`}>{closed ? words('waitlist.before') : joinWords('intro')}</p>
       <WaitlistForm onTune={setTuned} />
     </Poster>
   )

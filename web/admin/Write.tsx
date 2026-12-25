@@ -9,6 +9,8 @@ import { Top, Waiting } from './Shell'
 type Lately = { kind: string; subject: string; address: string; count: number; sent: number; lost: number; error: string; at: string }
 type State = { senders: string[]; ran: number | null; waitlist: number; lately: Lately[] }
 
+const buttons = [['', 'No button'], ['episodes', 'Listen now'], ['events', 'See the events'], ['join', 'Add my email']] as const
+
 const people = (n: number) => (n === 1 ? '1 person' : `${n} people`)
 function news({ count, sent, lost, error }: Lately) {
   if (sent === count) return { text: 'Sent', good: true }
@@ -19,15 +21,16 @@ function news({ count, sent, lost, error }: Lately) {
 /** An email to anyone, in the look of the station. The cron job sends it */
 export function Write() {
   const { state } = useLocation()
-  const start: string = state?.to ?? ''
+  const start = { to: '', subject: '', body: '', button: '', everyone: false, ...state }
   const { data, error: missing, reload } = useLoad(() => call<State>('email.php'))
-  const [everyone, setEveryone] = useState(false)
-  const [to, setTo] = useState(start)
-  const [subject, setSubject] = useState('')
-  const [body, setBody] = useState('')
+  const [everyone, setEveryone] = useState<boolean>(start.everyone)
+  const [to, setTo] = useState<string>(start.to)
+  const [subject, setSubject] = useState<string>(start.subject)
+  const [body, setBody] = useState<string>(start.body)
+  const [button, setButton] = useState<string>(start.button)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  useKeepSafe(Boolean(subject || body || to !== start))
+  useKeepSafe(subject !== start.subject || body !== start.body || to !== start.to)
   // Until everything is out, so "Waiting" turns into "Sent" by itself
   const waiting = data?.lately.some((mail) => mail.sent + mail.lost < mail.count)
   useEffect(() => {
@@ -47,11 +50,12 @@ export function Write() {
     setBusy(true)
     setError('')
     try {
-      const { count: queued } = await call<{ count: number }>('email.php', { write: { everyone, to: list, subject, body } })
+      const { count: queued } = await call<{ count: number }>('email.php', { write: { everyone, to: list, subject, body, button } })
       say(`On its way to ${people(queued)}`)
       setTo('')
       setSubject('')
       setBody('')
+      setButton('')
       reload()
     } catch (problem) {
       setError((problem as Error).message)
@@ -78,7 +82,7 @@ export function Write() {
               {[false, true].map((all) => (
                 <label key={String(all)} className="cursor-pointer rounded-2xl border-2 border-line p-4 text-lg font-bold transition-colors hover:bg-tint has-checked:border-amber has-checked:bg-amber has-checked:text-ink has-focus-visible:outline-3 has-focus-visible:outline-(--focus)">
                   <input type="radio" name="who" checked={everyone === all} onChange={() => setEveryone(all)} className="sr-only" />
-                  {all ? `Everyone on the waitlist (${data.waitlist})` : 'People I choose'}
+                  {all ? `Everyone on your list (${data.waitlist})` : 'People I choose'}
                 </label>
               ))}
             </div>
@@ -98,6 +102,13 @@ export function Write() {
             <label htmlFor="body" className="text-lg font-bold">Your message</label>
             <p id="body-hint" className="text-slate">The station’s name goes on top, and your social links at the bottom. When people answer, it goes to the email address in Our station.</p>
             <textarea id="body" aria-describedby="body-hint" required maxLength={10000} rows={9} value={body} onChange={(e) => setBody(e.target.value)} className="field" />
+          </div>
+          <div>
+            <label htmlFor="button" className="text-lg font-bold">A button at the end</label>
+            <p id="button-hint" className="text-slate">It opens that page of your site. A picture of the station comes on top of the email too.</p>
+            <select id="button" aria-describedby="button-hint" value={button} onChange={(e) => setButton(e.target.value)} className="field">
+              {buttons.map(([value, text]) => <option key={value} value={value}>{text}</option>)}
+            </select>
           </div>
         </div>
         <SaveBar error={error} busy={busy} text={['Send', 'Sending…']} />

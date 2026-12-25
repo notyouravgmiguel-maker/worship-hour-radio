@@ -2,11 +2,11 @@ import { motion, type Variants } from 'framer-motion'
 import { Link } from 'react-router'
 import { BuiltBy } from '@/components/BuiltBy'
 import { Logo } from '@/components/Logo'
-import { linked, words } from '@/content'
+import { joinWords, linked, words } from '@/content'
 
 const columns = [
   { heading: 'Listen', links: [['All episodes', '/episodes/'], ['Programmes', '/#programmes'], ['Bible plan', '/bible-plan/'], ['Events', '/events/'], ['What do you need?', '/#listen']] },
-  { heading: 'Take part', links: [[words('testimony.title'), '/testimony/'], [words('prayer.title'), '/prayer/'], [words('journey.title'), '/journey/'], [words('waitlist.title'), '/waitlist/']] },
+  { heading: 'Take part', links: [[words('testimony.title'), '/testimony/'], [words('prayer.title'), '/prayer/'], [words('journey.title'), '/journey/'], [joinWords('title'), '/waitlist/']] },
   { heading: 'Worship Hour', links: [['About', '/about/'], ['Contact', '/#contact']] },
 ]
   .map((column) => ({ ...column, links: column.links.filter(([, to]) => linked(to)) }))
