@@ -3,7 +3,7 @@
 No FTP passwords or GitHub secrets needed.
 
 1. Every push to `main` that changes `web/`, `.cpanel.yml`, or `.github/workflows/deploy.yml` builds the React app in GitHub Actions and publishes `dist/` + `.cpanel.yml` to the **`deploy`** branch.
-2. **cPanel → Git™ Version Control** clones that `deploy` branch and runs [`.cpanel.yml`](../.cpanel.yml) to copy the built files into a **safe preview folder** (`$HOME/public_html/wrship/`), leaving your live `public_html/index.html` and PHP settings untouched.
+2. **cPanel → Git™ Version Control** clones that `deploy` branch and runs [`.cpanel.yml`](../.cpanel.yml) to copy the built files into `$HOME/public_html/`. It replaces the host's own `index.html`.
 
 ## One-time cPanel setup
 
@@ -17,15 +17,13 @@ No FTP passwords or GitHub secrets needed.
    - Switch **Checked-Out Branch** to **`deploy`** and click **Update**.
    - Open the **Pull or Deploy** tab:
      - Click **Update from Remote** to pull the latest build.
-     - Click **Deploy HEAD Commit** to run `.cpanel.yml` and copy files into `$HOME/public_html/wrship/`.
-5. Preview your site at `https://yourdomain.com/wrship/` (or point a test subdomain's Document Root to `public_html/wrship`).
+     - Click **Deploy HEAD Commit** to run `.cpanel.yml` and copy files into `$HOME/public_html/`.
+5. Open `https://worshiphour.com.ng/`.
 
-## Going live later
+## Moving to another address
 
-When you are ready to replace your main homepage:
-- Back up your existing `public_html/index.html` first.
 - Change `SITE_URL` in `web/.env.production` to the new address, with a `/` at the end. Links, images and WhatsApp previews all use it.
-- Change `DEPLOYPATH` in `.cpanel.yml` from `$HOME/public_html/wrship/` to `$HOME/public_html/`.
+- Change `DEPLOYPATH` in `.cpanel.yml` to match: `$HOME/public_html/` for the main address, `$HOME/public_html/folder/` for a folder.
 - Push to `main`, wait for the GitHub Action to finish, then in cPanel click **Update from Remote** → **Deploy HEAD Commit**.
 
 ## Setting up the database (once)
@@ -47,8 +45,8 @@ Until this is done the site shows its built-in samples, so nothing breaks.
    ```
 
    Never put this file or the password in the GitHub repository: it is public. If the password contains a `"`, choose another one.
-4. Open `https://yourdomain.com/wrship/api/content.php`. It should show programmes and episodes. If it says the content is not available, check the first four lines in the file; the reason is in cPanel's error log.
-5. Open `https://yourdomain.com/wrship/admin/`, press **First time here, or forgot your password?**, and fill in the setup code, your email and a password you make up. That is your admin account.
+4. Open `https://worshiphour.com.ng/api/content.php`. It should show programmes and episodes. If it says the content is not available, check the first four lines in the file; the reason is in cPanel's error log.
+5. Open `https://worshiphour.com.ng/admin/`, press **First time here, or forgot your password?**, and fill in the setup code, your email and a password you make up. That is your admin account.
 
 `setup_code` is what lets you make your admin account, and set a new password if you forget it. Empty it (`setup_code = ""`) after you have signed in.
 
@@ -56,7 +54,7 @@ Add other admins under **Team** in the admin. Each gets a link to choose their o
 
 ## Uploads
 
-There is nothing to set up. Recordings and pictures go to `public_html/wrship/media/` on your own hosting, in small parts, so the host's upload limit does not matter. An hour of sound is about 45 to 60 MB. Watch **Disk Usage** in cPanel, and download the `media` folder now and then: the weekly database backup does not hold it.
+There is nothing to set up. Recordings and pictures go to `public_html/media/` on your own hosting, in small parts, so the host's upload limit does not matter. An hour of sound is about 45 to 60 MB. Watch **Disk Usage** in cPanel, and download the `media` folder now and then: the weekly database backup does not hold it.
 
 If you move the site to another folder, move `media` along.
 
@@ -91,14 +89,14 @@ The site writes to people who join the waitlist ("please confirm", then new epis
 
 1. **Resend** (needs your own domain): make an account at resend.com, add your domain under **Domains**, and copy the DNS records it shows into **cPanel → Zone Editor**. When the domain says *Verified*, create an **API key** with *Sending access* only.
 2. **Gmail:** use an account made for the station, not a personal one: people see its address. Turn on **2-Step Verification**, then create an **app password** at myaccount.google.com/apppasswords. A normal password does not work. Gmail stops at roughly 500 emails a day.
-3. **Your own mailbox** (such as hello@yourdomain.com): make it in **cPanel → Email Accounts**, then press **Connect Devices** there for the outgoing server and port.
+3. **Your own mailbox** (such as hello@worshiphour.com.ng): make it in **cPanel → Email Accounts**, then press **Connect Devices** there for the outgoing server and port.
 4. In the admin, open **Email settings**, fill in the ones you use, press **Save**, then **Send me a test**. It says what went wrong if it did not work.
 
    If Resend cannot connect, your host may block port 465. Add `resend_port = "2465"` to `worship-hour.env`. If Gmail cannot connect, ask the host to allow outgoing mail to smtp.gmail.com.
 5. In **cPanel → Cron Jobs**, add this every minute (or every five, if your host does not allow it). Nothing is sent without it. The admin's **Email settings** page shows the exact line for your account, and whether it is running:
 
    ```
-   /usr/local/bin/php /home/account/public_html/wrship/api/send-mail.php
+   /usr/local/bin/php /home/account/public_html/api/send-mail.php
    ```
 
 - **Writing to anyone:** in the admin, open **Write an email**. It goes to the addresses you type (50 at a time, they do not see each other) or to everyone on the waitlist. The list below it says what was sent, what waits, and why something did not arrive.
@@ -126,21 +124,21 @@ There is nothing to set up. They need `https://` and the same cron job as email,
 In **cPanel → Cron Jobs**, add this once a week (use your account name):
 
 ```
-/usr/local/bin/php /home/account/public_html/wrship/api/backup.php
+/usr/local/bin/php /home/account/public_html/api/backup.php
 ```
 
 It keeps the newest 8 backups in `worship-hour-backups/` in your home folder, and copies each one to Backblaze or R2 when that is set up. cPanel emails you what it says. To put one back, import the `.sql.gz` file in phpMyAdmin: it replaces everything that is there now.
 
 ## The waitlist
 
-The website is open from the start. The waitlist is its own page beside it: `https://yourdomain.com/wrship/waitlist/`, with its own picture and text in WhatsApp and Facebook. It needs the database.
+The website is open from the start. The waitlist is its own page beside it: `https://worshiphour.com.ng/waitlist/`, with its own picture and text in WhatsApp and Facebook. It needs the database.
 
 - **To take it away:** in the admin, **Show or hide** → **Waitlist page and form**. The website stays as it is, and people who joined still get emails.
 - **To hide the website for a while:** **Show or hide** → **Close it**. Then visitors only see the waitlist, and new episodes are not announced. Whoever has signed in to the admin still sees everything. It is a curtain, not a lock.
 
 ## Podcast feed
 
-The address is `https://yourdomain.com/api/rss.php`. Before you give it to Spotify, Apple Podcasts and Amazon Music:
+The address is `https://worshiphour.com.ng/api/rss.php`. Before you give it to Spotify, Apple Podcasts and Amazon Music:
 
 - Move to your final domain first. The directories remember the address.
 - Fill in the public email. The podcast has a picture already (`web/public/podcast.jpg`); you can choose another on the same page.
@@ -164,7 +162,7 @@ C:\wamp\bin\php\php8.2.0\php.exe test/api.test.php
 
 ## Reading what people send
 
-The three forms (testimony, prayer, The Journey) go into the `messages` table. Read and answer them in the admin, under **Messages**: `https://yourdomain.com/wrship/admin/`.
+The three forms (testimony, prayer, The Journey) go into the `messages` table. Read and answer them in the admin, under **Messages**: `https://worshiphour.com.ng/admin/`.
 
 - When the database is down or not set up yet, messages go into `testimony.csv`, `prayer.csv` or `journey.csv` in `worship-hour-forms/` instead, in your cPanel home folder. Look there once after setting up the database: older messages are not moved.
 - The team gets an email when something arrives (see **Setting up email**), at most one every 15 minutes. It says that something came, not what it says. Without Resend or Gmail, the server itself writes to the addresses in `notify.txt`, which often lands in spam.
@@ -172,5 +170,5 @@ The three forms (testimony, prayer, The Journey) go into the `messages` table. R
 
 ## Good to know
 
-- Nothing in `public_html/wrship/` or `public_html/` is deleted by `.cpanel.yml` (`api/`, `.htaccess`, etc. stay untouched).
+- Nothing in `public_html/` or `public_html/` is deleted by `.cpanel.yml` (`api/`, `.htaccess`, etc. stay untouched).
 - If you see a **Deployment is not available** message in cPanel, confirm you switched the **Checked-Out Branch** to **`deploy`** (that branch has `.cpanel.yml` + `dist/`).
