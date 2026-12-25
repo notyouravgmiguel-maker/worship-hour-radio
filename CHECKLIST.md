@@ -48,12 +48,13 @@ Track progress here as we build and launch. Architecture notes live in [ROADMAP.
 - [x] Claude: the address works and has its padlock (https)
 - [x] Claude: the build is set to the new address (`web/.env.production`, `.cpanel.yml`)
 - [x] You: sign in at https://worshiphour.com.ng:2083/
-- [x] Claude: check PHP (8.x, with `pdo_mysql`, `curl`, `mbstring`, `openssl`) and what is in `public_html`
-- [ ] Claude: connect GitHub in Git Version Control (branch `deploy`)
-- [ ] You: make the database and its user, with a password only you know (MySQL Databases, All Privileges)
-- [ ] Claude: import `database/schema.sql`, then `database/seed.sql`. No update files are needed
-- [ ] You: put the database password and a setup code in `worship-hour.env`, next to `public_html`, not inside it
-- [ ] Claude: put the site there, and check every page
+- [x] Claude: check PHP (8.2, it can use the database) and what is in `public_html`
+- [x] Claude: connect GitHub in Git Version Control (branch `deploy`)
+- [x] Claude: make the database `worshiphourcom_worship`
+- [ ] You: make its user `worshiphourcom_radio`, with a password only you know, and add it to the database with All Privileges (MySQL Databases)
+- [x] Claude: import `database/schema.sql`, then `database/seed.sql`. No update files are needed
+- [ ] You: fill in `password` and `setup_code` in `worship-hour.env`, in the home folder. The rest is filled in already
+- [x] Claude: put the site there, and check every page
 - [ ] You: make your admin account at https://worshiphour.com.ng/admin/, then empty `setup_code`
 - [ ] You: add the WhatsApp number under Our station
 
