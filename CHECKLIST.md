@@ -47,8 +47,8 @@ Track progress here as we build and launch. Architecture notes live in [ROADMAP.
 
 - [x] Claude: the address works and has its padlock (https)
 - [x] Claude: the build is set to the new address (`web/.env.production`, `.cpanel.yml`)
-- [ ] You: sign in at https://worshiphour.com.ng:2083/
-- [ ] Claude: check PHP (8.x, with `pdo_mysql`, `curl`, `mbstring`, `openssl`) and what is in `public_html`
+- [x] You: sign in at https://worshiphour.com.ng:2083/
+- [x] Claude: check PHP (8.x, with `pdo_mysql`, `curl`, `mbstring`, `openssl`) and what is in `public_html`
 - [ ] Claude: connect GitHub in Git Version Control (branch `deploy`)
 - [ ] You: make the database and its user, with a password only you know (MySQL Databases, All Privileges)
 - [ ] Claude: import `database/schema.sql`, then `database/seed.sql`. No update files are needed
@@ -59,7 +59,7 @@ Track progress here as we build and launch. Architecture notes live in [ROADMAP.
 
 **Email (PHPMailer is built in)**
 - [ ] You: make the mailbox `hello@worshiphour.com.ng` in Email Accounts, with a password only you know
-- [ ] Claude: check SPF and DKIM in Email Deliverability, so emails do not land in spam
+- [x] Claude: check SPF and DKIM in Email Deliverability, so emails do not land in spam
 - [ ] You: in the admin, Email settings: server `mail.worshiphour.com.ng`, port `465`, the whole address, its password. Save, then Send me a test
 - [ ] Claude: add the two timers in Cron Jobs: email every minute, backup every Sunday at 3 am
 
