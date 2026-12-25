@@ -55,13 +55,15 @@ Track progress here as we build and launch. Architecture notes live in [ROADMAP.
 - [x] Claude: import `database/schema.sql`, then `database/seed.sql`. No update files are needed
 - [x] You: fill in `password` and `setup_code` in `worship-hour.env`, in the home folder. The rest is filled in already
 - [x] Claude: put the site there, and check every page
-- [ ] You: make your admin account at https://worshiphour.com.ng/admin/, then empty `setup_code`
+- [x] You: make your admin account at https://worshiphour.com.ng/admin/
+- [ ] You: empty `setup_code` in `worship-hour.env`
 - [ ] You: add the WhatsApp number under Our station
 
 **Email (PHPMailer is built in)**
-- [ ] You: make the mailbox `hello@worshiphour.com.ng` in Email Accounts, with a password only you know
+- [x] You: make the mailbox `hello@worshiphour.com.ng` in Email Accounts, with a password only you know
 - [x] Claude: check SPF and DKIM in Email Deliverability, so emails do not land in spam
-- [ ] You: in the admin, Email settings: server `mail.worshiphour.com.ng`, port `465`, the whole address, its password. Save, then Send me a test
+- [x] You: in the admin, Email settings: server `mail.worshiphour.com.ng`, port `465`, the whole address, its password. Save
+- [ ] You: press Send me a test there, and look in the inbox and in spam
 - [x] Claude: add the two timers in Cron Jobs: email every minute, backup every Sunday at 3 am
 
 **When all of it works**
