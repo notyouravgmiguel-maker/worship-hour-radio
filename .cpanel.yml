@@ -1,9 +1,8 @@
 ---
 deployment:
   tasks:
-    # Safe preview folder inside your cPanel account so your live public_html/index.html is never touched.
-    # When ready to go live, change this to: $HOME/public_html/
-    - export DEPLOYPATH=$HOME/public_html/wrship/
+    # The site is the home page of worshiphour.com.ng. It must match SITE_URL in web/.env.production
+    - export DEPLOYPATH=$HOME/public_html/
     - /bin/mkdir -p "$DEPLOYPATH"
     # The code first, so nobody gets a page whose code is not there yet
     - /bin/cp -R dist/assets "$DEPLOYPATH"
